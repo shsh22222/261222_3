@@ -2,7 +2,9 @@ import { Stage } from './stage.js';
 import { Store, fresh, merge } from './store.js';
 import { sound } from './sound.js';
 import { trace } from './trace.js';
-import { ORDERS, KINDS, MOODS, orderOf, pick } from './orders.js';
+import { ORDERS, KINDS, ABOUT, MOODS, orderOf, pick, dress, bare, dice, REACH } from './orders.js';
+import { countdown, timer as clock, dropper } from './drop.js';
+import { nameOfWorld, gap, map } from './route.js';
 import { PARTS, RECIPES, recipeOf, combine, leavesOf, needsFind } from './data.js';
 import { joinable, missing, suggest } from './next.js';
 import { canvas, leafIds, paint, compose } from './piece.js';
@@ -11,7 +13,7 @@ import { PLACES, placeOf } from './places.js';
 import { sunTimes } from './sky.js';
 
 const $ = id => document.getElementById(id), store = new Store(), stage = new Stage($('stage'), store, sound), inClaude = !!window.claude?.use, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S = fresh(), peek = null, made = null, bye = '', later = '', skips = 0, hush = 0, want = '', printed = '', timer = 0, downloads = null, showing = null, toastT, ready = false;
+let S = fresh(), dropping = false, counted = '', peek = null, made = null, bye = '', later = '', skips = 0, hush = 0, want = '', printed = '', timer = 0, downloads = null, showing = null, toastT, ready = false;
 const save = () => { if (!ready || !S.start) return; S.stage = stage.dump(); store.save(S); };
 const el = (t, o = {}, ...kids) => { const n = Object.assign(document.createElement(t), o); n.append(...kids.filter(k => k != null)); return n; };
 const btn = (text, on, cls = 'btn') => el('button', { type: 'button', className: cls, textContent: text, onclick: on });
@@ -20,6 +22,8 @@ const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clea
 // ── いまの条件 ──
 function sun() { const n = new Date(), { rise, set } = sunTimes(n, placeOf(S.home)); if (!rise || !set) return 'day'; if (n < rise || n > +set + 40 * 6e4) return 'night'; return n > set - 75 * 6e4 ? 'dusk' : 'day'; }
 const ctx = () => ({ mood: S.mood, min: S.min, where: S.where, sun: sun(), open: S.heavens.length > 0, log: S.log });
+/** いまの指示。さいころの所は、出したときの目で埋める */
+const cur = () => dress(orderOf(S.cur), S.roll);
 const need = () => missing(S.goal, stage.keys());
 /** つらさが強いかもしれないとき、案内を大きく出す */
 const loud = () => hush >= 2 || (sun() === 'night' && ['もやもやする', 'さみしい'].includes(S.mood));
@@ -28,10 +32,10 @@ const loud = () => hush >= 2 || (sun() === 'night' && ['もやもやする', '�
 function choose() {
   const done = {}; for (const d of S.done) done[d.id] = 1; let o;
   if (want) { const c = ctx(), of = ORDERS.filter(x => x.k === want && !S.log[x.id]?.bad && x.id !== S.past[0]); o = pick(c, { past: S.past, done, want: [want] }); if (o?.k !== want) o = of.find(x => !S.past.includes(x.id)) || of[0]; } else o = pick(ctx(), { past: S.past, done, skips, want: S.past.length % 2 && !skips ? need() : [] });
-  S.cur = o?.id || ''; S.step = o ? '' : 'none'; if (o) S.past = [o.id, ...S.past].slice(0, 40); printed = ''; save();
+  S.cur = o?.id || ''; S.roll = dice(); counted = ''; S.step = o ? '' : 'none'; if (o) S.past = [o.id, ...S.past].slice(0, 40); printed = ''; save();
 }
-const go = id => { S.cur = id; S.step = ''; S.past = [id, ...S.past].slice(0, 40); skips = 0; want = ''; peek = made = null; bye = ''; later = joinKey(); printed = ''; closeAll(); save(); show(); };
-function next() { S.step = ''; peek = made = null; bye = ''; skips = 0; choose(); show(); }
+const go = id => { S.cur = id; S.roll = dice(); dropping = false; counted = ''; S.step = ''; S.past = [id, ...S.past].slice(0, 40); skips = 0; want = ''; peek = made = null; bye = ''; later = joinKey(); printed = ''; closeAll(); save(); show(); };
+function next() { dropping = false; S.step = ''; peek = made = null; bye = ''; skips = 0; choose(); show(); }
 function another() {
   sound.tear(); skips++; const s = $('slip'); s.classList.add('tear'); setTimeout(() => { s.classList.remove('tear'); choose(); show(); }, calm ? 20 : 290);
 }
@@ -51,41 +55,49 @@ function type(h, a, b) {
 }
 const tag = t => el('span', { textContent: t });
 const help = () => { const b = btn(loud() ? 'とてもつらいときは、こちら' : 'とてもつらいとき', () => open('help'), loud() ? 'link loud' : 'link'); return b; };
+const toss = () => btn('迷い・悩みを捨てる', () => { sound.tap(); dropping = true; show(); }, 'link'), links = (...k) => { const l = el('div', { className: 'links' }, ...k); if (l.children.length > 3) l.classList.add('two'); return l; };
 function fileBtn(text, cls, camera) { const i = el('input', { type: 'file', accept: 'image/*' }); if (camera) i.setAttribute('capture', 'environment'); i.setAttribute('aria-label', text); i.onchange = () => { const f = i.files[0]; i.value = ''; if (f) take(f); }; return el('label', { className: `btn ${cls}` }, text, i); }
 const shots = () => el('div', { className: 'row' }, fileBtn('写真から選ぶ', '', false), fileBtn('撮る', 'red wide', true));
 
 function show() {
   head(); $('app').dataset.view = ''; document.documentElement.classList.toggle('dim', S.mood === 'ねむる前' && !!S.start); const plain = f => { $('cond').hidden = !f; };
   if (!S.start) { plain(false); return welcome(); }
-  stage.guide = null; if (made) { plain(false); return viewMade(); } if (S.step === 'after') { plain(false); return viewAfter(); } if (peek) { plain(false); return viewPeek(); }
+  stage.guide = null; if (made) { plain(false); return viewMade(); } if (S.step === 'after') { plain(false); return viewAfter(); } if (S.step === 'pass') { plain(false); return viewPass(); } if (dropping) { plain(false); return drop.top(); } if (peek) { plain(false); return viewPeek(); }
   const j = joinNow(); if (j && joinKey(j) !== later) { plain(false); return viewJoin(j); }
-  if (bye) { plain(false); return viewBye(); } if (S.step === 'shot') { plain(false); return viewShot(orderOf(S.cur)); }
-  if (!orderOf(S.cur) && S.step !== 'none') choose(); plain(true); $('c-mood').value = S.mood; $('c-min').value = S.min; $('c-where').value = S.where; if (S.step === 'none') return viewNone(); viewOrder(orderOf(S.cur));
+  if (bye) { plain(false); return viewBye(); } if (S.step === 'shot') { plain(false); return viewShot(cur()); }
+  if (!orderOf(S.cur) && S.step !== 'none') choose(); plain(true); $('c-mood').value = S.mood; $('c-min').value = S.min; $('c-where').value = S.where; if (S.step === 'none') return viewNone(); viewOrder(cur());
 }
 function welcome() {
   $('app').dataset.view = 'welcome';
   slip({ a: 'この紙の指示を、', b: '現実でやってください。', body: [
-    el('ol', {}, el('li', { textContent: '指示が、1つずつ出ます。' }), el('li', { textContent: 'やったら、写真を1枚撮ります。' }), el('li', { textContent: '写真に指で字を書いて、くり抜きます。' }), el('li', { textContent: '字を重ねていくと、「天国」ができます。' })),
-    el('p', { className: 'how', textContent: '最初に1つだけ。いま、どんな感じですか？' }), el('div', { className: 'moods' }, ...MOODS.map(m => btn(m, () => { sound.wake(); sound.tap(); S.start = Date.now(); S.mood = m; ready = true; choose(); show(); save(); })), btn('決めない', () => { sound.wake(); S.start = Date.now(); ready = true; choose(); show(); save(); })), el('div', { className: 'links' }, help())] });
+    el('ol', {}, el('li', { textContent: '指示が、1つずつ出ます。' }), el('li', { textContent: 'やったら、写真を1枚撮ります。' }), el('li', { textContent: '写真に指で字を書いて、くり抜きます。' }), el('li', { textContent: '字を重ねていくと、「天国」ができます。' }), el('li', { textContent: 'やった分だけ、いつもの世界から離れます。' })),
+    el('p', { className: 'how', textContent: '最初に1つだけ。いま、どんな感じですか？' }), el('div', { className: 'moods' }, ...MOODS.map(m => btn(m, () => { sound.wake(); sound.tap(); S.start = Date.now(); S.mood = m; ready = true; choose(); show(); save(); })), btn('くじまかせ', () => { sound.wake(); S.start = Date.now(); ready = true; choose(); show(); save(); })), el('div', { className: 'links' }, help())] });
 }
 function viewOrder(o) {
   const seen = new Set(S.past.slice(1).map(i => orderOf(i)?.kind)), t = [el('b', { textContent: o.kind }), tag(`${o.min}分`), ...(o.hunt ? [] : [tag(o.where), tag(o.body)]), S.past.length > 3 && !seen.has(o.kind) ? el('em', { textContent: 'はじめての種類' }) : null].filter(Boolean);
-  const other = btn('べつの指示', another);
-  if (o.hunt) slip({ tags: t, a: o.a, b: o.b, how: `${o.how}例：${o.ex}`, key: o.id, body: [shots(), el('div', { className: 'links' }, btn('べつの指示', another, 'link'), help())] });
-  else slip({ tags: t, a: o.a, b: o.b, how: o.how, note: o.note, key: o.id, body: [el('div', { className: 'row' }, other, btn('やりました', () => { sound.tap(); S.step = 'shot'; save(); show(); }, 'btn red wide')), el('div', { className: 'links' }, help())] });
+  const other = btn('べつの指示', another), min = +(`${o.text}${o.how}`.match(/(\d+)分(?!後|前)/)?.[1] || 0), did = () => { sound.tap(); S.step = 'shot'; save(); show(); }, jump = o.kind === 'ふみだす' && counted !== o.id, late = (h => h >= 22 || h < 7)(new Date().getHours()) && REACH.has(o.id);
+  const main = jump ? btn('5つ数えて始める', async () => { sound.wake(); if (await countdown(sound)) { counted = o.id; show(); } }, 'btn red wide') : btn('やりました', did, 'btn red wide'), foot = links(jump ? btn('やりました', did, 'link') : null, min && min <= 30 ? btn(`${min}分はかる`, () => clock(min, sound, o.text), 'link') : null, toss(), help());
+  if (o.hunt) slip({ tags: t, a: o.a, b: o.b, how: `${o.how}例：${o.ex}`, key: o.id, body: [shots(), el('div', { className: 'links' }, btn('べつの指示', another, 'link'), toss(), help())] });
+  else slip({ tags: t, a: o.a, b: o.b, how: o.how, note: (late ? '夜おそい時間は、文だけ用意して、朝に送ってください。' : '') + o.note, key: o.id + S.roll, body: [el('div', { className: 'row' }, other, main), foot] });
 }
 function viewShot(o) {
   slip({ tags: [tag('やりました')], a: `${o.shot}を、`, b: '1枚撮ってください。', how: `次に、その写真から「${o.k}」の字を取ります。写真そのものは、どこにも送信しません。`, note: /手紙|紙|画面|人|町/.test(o.shot + o.kind) ? '人の顔や、名前、番号が写らないようにしてください。' : '', body: [shots(), el('div', { className: 'links' }, btn('写真なしで、紙に書く', onPaper, 'link'), btn('撮らずに終わる', () => { S.step = 'after'; S.last = ''; save(); show(); }, 'link'), btn('もどる', () => { S.step = ''; save(); show(); }, 'link'))] });
 }
 const nameOf = o => o.hunt ? (o.kind === '町の字' ? `「${o.k}」の字` : o.how.split('は、')[0]) : o.shot.split(/か、|や、|、|か(?=[^ぁ-ん])/)[0].replace(/や[^のにがをでたっ]+$/, '');
 function viewAfter() {
-  const o = orderOf(S.cur) || orderOf(S.past[0]), l = store.leaves[S.last]; if (!o) { S.step = ''; return show(); }
+  const o = S.cur ? cur() : orderOf(S.past[0]), l = store.leaves[S.last]; if (!o) { S.step = ''; return show(); }
   const input = l && el('input', { type: 'text', maxLength: 20, value: o.hunt || l.ink ? '' : nameOf(o), placeholder: o.hunt ? `例：${o.ex.split('、')[0]}` : '', autocomplete: 'off' }), field = l && el('label', { className: 'field' }, el('span', { textContent: `「${l.k}」を取った物の名前（ラベルにのります）` }), input);
-  const end = how => { if (l) { l.name = input.value.trim() || nameOf(o); store.addLeaf(l); } const g = S.log[o.id] || {}; S.log[o.id] = { ...g, n: (g.n || 0) + 1, at: Date.now(), ...(how === 'good' ? { good: 1 } : {}), ...(how === 'bad' ? { bad: 1 } : {}) }; if (!o.hunt) S.done.push({ id: o.id, at: Date.now() }); hush = how === 'bad' ? hush + 1 : 0; sound.tap();
-    toast(how === 'good' ? '「あなたに効いたこと」に入れました。' : how === 'bad' ? '合わなかったのは、指示のほうです。もう出しません。' : 'はい、ここまで。'); S.step = ''; S.cur = ''; S.last = ''; skips = 0; want = ''; later = ''; if (S.mood === 'ねむる前') bye = 'sleep'; save(); show(); };
+  const end = how => { if (l) { l.name = input.value.trim() || nameOf(o); store.addLeaf(l); } const g = S.log[o.id] || {}; S.log[o.id] = { ...g, n: (g.n || 0) + 1, at: Date.now(), ...(how === 'good' ? { good: 1 } : {}), ...(how === 'bad' ? { bad: 1 } : {}) }; if (!o.hunt) S.done.push({ id: o.id, at: Date.now(), t: o.text, h: how, l: S.last }); hush = how === 'bad' ? hush + 1 : 0; sound.tap();
+    if (how === 'bad') toast('合わなかったのは、指示のほうです。もう出しません。'); else if (o.hunt) toast('はい、ここまで。'); S.step = o.hunt || how === 'bad' ? '' : 'pass'; S.cur = ''; S.last = ''; skips = 0; want = ''; later = ''; if (S.mood === 'ねむる前') bye = 'sleep'; save(); show(); };
   slip(o.hunt ? { a: `「${o.k}」が取れました。`, how: 'これは、何ですか？', body: [field, el('div', { className: 'row' }, btn('決定', () => end(''), 'btn red'))] }
     : { tags: [tag(o.text)], a: 'どうでした？', body: [field, el('div', { className: 'row how3' }, btn('合わなかった', () => end('bad')), btn('ふつう', () => end('')), btn('よかった', () => end('good')))] });
 }
+/** やった分だけ、いつもの世界から離れる */
+function viewPass() {
+  const d = S.done.at(-1), n = gap(S.done); if (!d) { S.step = ''; return show(); } const next = () => { S.step = ''; save(); show(); };
+  slip({ tags: [el('b', { textContent: '通過しました' })], a: `「${nameOfWorld(d)}」に`, b: '入りました。', how: `いつもの世界との違いは、いま${n}個です。${n === 1 ? 'もう、いつもの世界とは、ちがう世界です。' : ''}`, key: `pass${d.at}`, body: [el('div', { className: 'row' }, btn('地図を見る', () => open('route')), btn('次へ', next, 'btn red wide'))] });
+}
+const drop = dropper({ slip, el, btn, sound, help, quit: () => { dropping = false; show(); }, finish: w => { dropping = false; S.done.push({ id: 'z', at: Date.now(), w, h: '' }); S.step = 'pass'; save(); show(); } });
 function viewNone() {
   const loose = S.min || S.where || S.mood; slip({ a: '今日は、', b: '指示なしです。', key: 'none' + Date.now(), how: 'やらないのも、よい一日です。気が向いたら、また開いてください。', body: [el('div', { className: 'row' }, btn('一覧から選ぶ', () => open('list')), btn('やっぱり出す', () => { if (skips < 4 && loose) { S.min = 0; S.where = ''; } next(); }, 'btn red')), el('div', { className: 'links' }, help())] });
 }
@@ -125,11 +137,11 @@ async function again(l, k) { const im = await store.photo(l.photo).then(b => b &
 
 // ── 写真 → 字 ──
 async function load(blob) { let im = await createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(() => null); if (!im) { const u = URL.createObjectURL(blob); im = new Image(); im.src = u; await im.decode(); setTimeout(() => URL.revokeObjectURL(u), 1000); } const w = im.width || im.naturalWidth, h = im.height || im.naturalHeight, s = Math.min(1, 1000 / Math.max(w, h)), k = canvas(w * s, h * s); k.getContext('2d').drawImage(im, 0, 0, k.width, k.height); return k; }
-async function take(file) { sound.wake(); let im; try { im = await load(file); } catch { toast('この写真は開けませんでした。べつの写真を選んでください。'); return; } const o = orderOf(S.cur); if (o) await write(im, PARTS.get(o.k), ''); }
+async function take(file) { sound.wake(); let im; try { im = await load(file); } catch { toast('この写真は開けませんでした。べつの写真を選んでください。'); return; } const o = cur(); if (o) await write(im, PARTS.get(o.k), ''); }
 function onPaper() { const o = orderOf(S.cur), k = canvas(900, 900), c = k.getContext('2d'); c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, 900, 900); c.strokeStyle = '#dfe6ee'; c.lineWidth = 2; for (let i = 90; i < 900; i += 90) { c.beginPath(); c.moveTo(0, i); c.lineTo(900, i); c.stroke(); } write(k, PARTS.get(o.k), null); }
 /** photoId: '' なら新しい写真として残す。null なら写真ではなく紙 */
 async function write(im, part, photoId) {
-  const o = orderOf(S.cur), cut = await trace(im, part, { sound, paper: photoId === null, tip: o?.hunt ? part.tip : `大きく書いてください。線の形に、くり抜かれます。` }); if (!cut) return show(); sound.cut(); const id = `L${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; let photo = photoId || '';
+  const o = cur(), cut = await trace(im, part, { sound, paper: photoId === null, tip: o?.hunt ? part.tip : `大きく書いてください。線の形に、くり抜かれます。` }); if (!cut) return show(); sound.cut(); const id = `L${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; let photo = photoId || '';
   if (photoId === '') { photo = `P${id.slice(1)}`; const b = await new Promise(f => im.toBlob(f, 'image/jpeg', .82)); await store.addPhoto(photo, b); }
   store.addLeaf({ id, k: part.k, name: nameOf(o), at: Date.now(), photo, order: o.id, ...cut }); S.last = id; S.step = 'after'; if (photo) { S.photo = photo; if (stage.bg.id === photo) stage.bgFit(); else await stage.setPhoto(photo); } show(); const s = photo && stage.spotOf(store.leaves[id]); await stage.add({ id }, s ? s.x : stage.W / 2, s ? Math.min(s.y, stage.floor - 90) : 80, { pop: true }); save();
 }
@@ -147,14 +159,19 @@ let kind = 'すべて';
 function list() {
   const c = ctx(), good = ORDERS.filter(o => S.log[o.id]?.good), bad = ORDERS.filter(o => S.log[o.id]?.bad), on = o => !S.log[o.id]?.bad && (o.kind !== '町の字' || c.open);
   $('l-kinds').replaceChildren(...['すべて', ...KINDS.filter(k => k !== '町の字' || c.open)].map(k => { const b = btn(k, () => { kind = k; list(); }, ''); b.setAttribute('aria-pressed', k === kind); return b; }));
-  const item = o => { const b = btn('', () => go(o.id), 'item'); b.append(el('b', { textContent: o.text }), el('span', { textContent: o.hunt ? `例：${o.ex}` : `${o.min}分・${o.where}・${o.body}${S.log[o.id]?.n ? `・${S.log[o.id].n}回やりました` : ''}` }), el('i', { textContent: o.k })); return b; }, group = (t, l) => (l.length ? [el('h3', { textContent: t }), ...l.map(item)] : []);
-  $('l-items').replaceChildren(...(kind === 'すべて' ? group('あなたに効いたこと', good) : []), ...KINDS.filter(k => kind === 'すべて' || k === kind).flatMap(k => group(k, ORDERS.filter(o => o.kind === k && on(o)))), ...(kind === 'すべて' && bad.length ? [el('h3', { textContent: 'もう出さない指示' }), ...bad.map(o => { const b = btn('', () => { delete S.log[o.id].bad; save(); list(); }, 'item'); b.append(el('b', { textContent: o.text }), el('span', { textContent: '押すと、また出るようになります' })); return b; })] : []));
+  const item = o => { const b = btn('', () => go(o.id), 'item'); b.append(el('b', { textContent: bare(o) }), el('span', { textContent: o.hunt ? `例：${o.ex}` : `${o.min}分・${o.where}・${o.body}${S.log[o.id]?.n ? `・${S.log[o.id].n}回やりました` : ''}` }), el('i', { textContent: o.k })); return b; }, group = (t, l) => (l.length ? [el('h3', { textContent: t }), ABOUT[t] ? el('p', { className: 'small', textContent: ABOUT[t] }) : null, ...l.map(item)].filter(Boolean) : []);
+  $('l-items').replaceChildren(...(kind === 'すべて' ? group('あなたに効いたこと', good) : []), ...KINDS.filter(k => kind === 'すべて' || k === kind).flatMap(k => group(k, ORDERS.filter(o => o.kind === k && on(o)))), ...(kind === 'すべて' && bad.length ? [el('h3', { textContent: 'もう出さない指示' }), ...bad.map(o => { const b = btn('', () => { delete S.log[o.id].bad; save(); list(); }, 'item'); b.append(el('b', { textContent: bare(o) }), el('span', { textContent: '押すと、また出るようになります' })); return b; })] : []));
 }
 function tile(x, w) { const m = compose(x.n, store.leaves), k = canvas(w ? 640 : 220, w ? 340 : 220), s = Math.min((k.width - 30) / m.w, (k.height - 30) / m.h), b = btn('', () => label(x), `tile${w ? ' w' : ''}`); stage.ready(x.n).then(() => paint(k.getContext('2d'), x.n, store.leaves, stage.images, (k.width - m.w * s) / 2, (k.height - m.h * s) / 2, s)); b.append(k, el('span', { textContent: x.no ? `天国 第${x.no}号　${jp(x.at)}` : x.k })); b.setAttribute('aria-label', `${x.k}${x.no ? `第${x.no}号` : ''}のラベルを見る`); return b; }
 function shelf() {
   const ok = x => leafIds(x.n).every(i => store.leaves[i]), H = S.heavens.filter(ok).reverse(), M = Object.values(S.made).filter(ok).sort((a, b) => b.at - a.at), open = S.heavens.length > 0, have = stage.keys(), left = RECIPES.filter(r => !S.made[r.k] && (open || !needsFind(r.k))).map((r, i) => [missing(r.k, have).length + i * .01, r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const row = r => { const b = btn('', () => { S.goal = r.k; later = ''; closeAll(); save(); show(); toast(`めざす字を「${r.k}」にしました。`); }, 'goal'), f = missing(r.k, have); b.append(el('b', { textContent: r.k }), el('span', { textContent: `${r.a}と${r.b}${f.length ? `（あと ${f.join('・')}）` : '（いま作れます）'}${r.k === S.goal ? '　←いまめざす字' : ''}` })); return b; };
   $('sh').replaceChildren(...[H.length || M.length ? el('div', { className: 'tiles' }, ...H.map(x => tile(x, true)), ...M.map(x => tile(x))) : el('p', { textContent: 'できた字が、ここに並びます。まだありません。' }), el('h3', { textContent: 'めざす字を変える' }), el('p', { className: 'small', textContent: open ? '押すと、その字に要る部品が上に出ます。' : '天国が1つできると、「門」「雨」「鳥」など、町に印刷された字も使えるようになります。' }), el('div', {}, row({ k: '天国', a: '国', b: '天' }), ...left.map(row))]);
+}
+function route() {
+  const rows = S.done.map(d => ({ ...d, name: nameOfWorld(d) })).reverse(), two = v => String(v).padStart(2, '0'), day = t => { const j = new Date(t); return `${j.getMonth() + 1}/${j.getDate()} ${two(j.getHours())}:${two(j.getMinutes())}`; }, line = (a, b) => el('tr', {}, el('th', { textContent: a, scope: 'row' }), el('td', { textContent: b }));
+  $('rt').replaceChildren(map(S.done), el('table', { className: 'slipbox' }, el('tbody', {}, line('お荷物', 'あなた'), line('出荷元', `いつもの世界（${jp(S.start)}）`), line('お届け先', 'いちばんいい世界'), line('違い', `${gap(S.done)}個`), line('返品', 'できません。やった事は残ります。'))),
+    el('h3', { textContent: '通ってきた世界' }), rows.length ? el('ol', { className: 'log' }, ...rows.slice(0, 200).map(d => { const im = d.l && store.leaves[d.l], li = el('li', {}, el('time', { textContent: day(d.at) }), el('span', { textContent: d.h === 'bad' ? `${d.name}（引き返しました）` : d.name }), im ? el('img', { src: im.img, alt: `「${im.k}」を取った写真` }) : null); if (d.h === 'bad') li.className = 'bad'; return li; })) : el('p', { textContent: 'まだ、いつもの世界にいます。指示を1つやると、ここに出ます。' }));
 }
 let labelX = null;
 async function label(x) { labelX = x; if (!$('d-label').open) $('d-label').showModal(); $('lb-maker').value = x.place || S.maker; $('lb-note').textContent = ''; const can = !inClaude && !!navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); $('lb-share').hidden = !can; $('lb-save').hidden = inClaude && !downloads; if ($('lb-save').hidden) $('lb-note').textContent = '画像を長押しすると、保存できます。'; $('label').setAttribute('aria-label', facts(x, store.leaves).map(r => r.join('：')).join('、')); await drawLabel($('label'), x, stage); }
@@ -163,18 +180,18 @@ const imageFile = async () => new File([await new Promise((f, g) => $('label').t
 $('lb-save').onclick = async () => { const f = await imageFile(); if (inClaude) { try { await downloads.save({ filename: f.name, data: f }); $('lb-note').textContent = '保存しました。'; } catch { $('lb-note').textContent = '保存は、とりやめになりました。'; } return; } const a = el('a', { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 $('lb-share').onclick = async () => { navigator.share({ files: [await imageFile()] }).catch(() => {}); };
 function settings() { $('o-sound').checked = S.sound; $('o-home').value = S.home; $('o-ask').hidden = true; $('o-reset').textContent = '最初からやり直す'; $('o-reset').dataset.sure = ''; $('o-where').textContent = `写真は送信しません。この端末の中だけに置きます。${store.cloud ? 'くり抜いた字の控えと記録だけ、あなた専用の保管場所にも置くので、ほかの端末でも続きができます。写真は、ほかの端末には移りません。' : 'くり抜いた字と記録も、この端末の中だけです。'}${store.kept ? '' : 'いまの開き方では、端末に残せません。閉じると消えます。'}`; }
-function open(n) { sound.tap(); if (n === 'list') list(); if (n === 'shelf') shelf(); if (n === 'set') settings(); if (n === 'help') hush = 0; const d = $(`d-${n}`); if (!d.open) d.showModal(); d.scrollTop = 0; }
+function open(n) { sound.tap(); if (n === 'list') list(); if (n === 'shelf') shelf(); if (n === 'route') route(); if (n === 'set') settings(); if (n === 'help') hush = 0; const d = $(`d-${n}`); if (!d.open) d.showModal(); d.scrollTop = 0; }
 
 // ── 動かす ──
 function fit() { const p = $('paper').getBoundingClientRect(), c = $('stage').getBoundingClientRect(); stage.resize(p.left > c.left + 40 ? c.height - 6 : Math.max(120, p.top - c.top)); }
-stage.on = (t, v) => { if (t === 'make') onMake(v); if (t === 'tap' && S.step !== 'after' && !made) { peek = v; show(); } if (t === 'moved') save(); if (t === 'full') { toast('いっぱいなので、古い字を1つ片づけました。'); save(); } };
+stage.on = (t, v) => { if (t === 'make') onMake(v); if (t === 'tap' && !['after', 'pass'].includes(S.step) && !made && !dropping) { peek = v; show(); } if (t === 'moved') save(); if (t === 'full') { toast('いっぱいなので、古い字を1つ片づけました。'); save(); } };
 stage.spare = b => { const w = [...leavesOf(S.goal)]; return !w.includes(b.k) && !(S.goal === '天国' && '天国'.includes(b.k)); };
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
 for (const d of document.querySelectorAll('dialog')) { d.querySelector('.x').onclick = () => d.close(); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
-$('c-mood').append(el('option', { value: '', textContent: '決めない' }), ...MOODS.map(m => el('option', { textContent: m }))); $('o-home').append(...PLACES.map(p => el('option', { textContent: p.name })));
-const cond = () => { S.mood = $('c-mood').value; S.min = +$('c-min').value; S.where = $('c-where').value; skips = 0; S.step = ''; const o = orderOf(S.cur); want = ''; sound.tear(); if (o) S.past = S.past.slice(1); choose(); show(); }; for (const i of ['c-mood', 'c-min', 'c-where']) $(i).onchange = cond; $('cond').onsubmit = e => e.preventDefault();
+$('c-mood').append(el('option', { value: '', textContent: 'くじまかせ' }), ...MOODS.map(m => el('option', { textContent: m }))); $('o-home').append(...PLACES.map(p => el('option', { textContent: p.name })));
+const cond = () => { S.mood = $('c-mood').value; S.min = +$('c-min').value; S.where = $('c-where').value; skips = 0; S.step = ''; const o = orderOf(S.cur); want = ''; sound.tear(); dropping = false; if (o) S.past = S.past.slice(1); choose(); show(); }; for (const i of ['c-mood', 'c-min', 'c-where']) $(i).onchange = cond; $('cond').onsubmit = e => e.preventDefault();
 $('o-sound').onchange = e => { S.sound = sound.on = e.target.checked; sound.tap(); save(); }; $('o-home').onchange = e => { S.home = e.target.value; save(); };
-$('o-reset').onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '本当に、全部消す'; $('o-ask').hidden = false; return; } ready = false; await stage.load([]); await store.wipe(); S = fresh(); stage.images.clear(); stage.bg = { id: '', cv: null, old: null, k: 1 }; peek = made = null; bye = later = want = ''; hush = skips = 0; store.save(S); closeAll(); show(); stage.kick(); };
+$('o-reset').onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '本当に、全部消す'; $('o-ask').hidden = false; return; } ready = false; await stage.load([]); await store.wipe(); S = fresh(); stage.images.clear(); stage.bg = { id: '', cv: null, old: null, k: 1 }; peek = made = null; dropping = false; counted = ''; bye = later = want = ''; hush = skips = 0; store.save(S); closeAll(); show(); stage.kick(); };
 new ResizeObserver(fit).observe($('paper')); addEventListener('resize', fit);
 addEventListener('pagehide', () => { save(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); store.flush(); stage.stop(); } else stage.kick(); });
 
@@ -184,4 +201,4 @@ async function start(s) { S = s; if (!PLACES.some(p => p.name === S.home)) S.hom
   store.connect(() => { if (ready) S.stage = stage.dump(); return S; }, m => { if (JSON.stringify(m.stage) !== JSON.stringify(S.stage) || m.at !== S.at || !S.start) start(m); }); if (inClaude) Promise.resolve(window.claude.use('downloads')).then(x => { downloads = x; }).catch(() => {});
   if (!inClaude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-if (location.hostname === 'localhost') window.T = { stage, store, get S() { return S; }, show, go };
+if (location.hostname === 'localhost') window.T = { drop, stage, store, get S() { return S; }, show, go };

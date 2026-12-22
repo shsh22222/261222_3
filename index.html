@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>天国ひろい</title>
-<meta name="claude:search" content="現実でやる指示が1つずつ出てくるスマホ用アプリ。気分・時間・場所に合わせて、休む、食べる、人、遊ぶ、家のこと、しらべる、など135個の指示が出る。やったことを写真に撮り、写真の上に指で漢字を書いてくり抜き、字を重ねて「天国」をつくる。食品ラベルと段ボール箱のような見た目。">
+<meta name="claude:search" content="現実でやる指示が1つずつ出てくるスマホ用アプリ。ふみだす、てばなす、うたがう、ひろげる、人とのつながり、くじ、休む、遊ぶなど18分野269個の指示が、気分や時間に合わせて出る。迷いはくじで決め、悩みはシュレッダーにかけ、ためらいは5つ数えて終わらせる。やった分だけ「いつもの世界」から離れていく地図も見られる。やったことを写真に撮り、写真の上に指で漢字を書いてくり抜き、字を重ねて「天国」をつくる。食品ラベルと段ボール箱のような見た目。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="紙の指示を、現実でやる。写真から字をくり抜いて、天国をつくる。">
 <meta name="theme-color" content="#c39a68">
@@ -21,7 +21,7 @@
   <canvas id="stage" role="img" aria-label="写真から取った字が積もっている所。字を指で動かして、別の字に重ねられます。"></canvas>
   <header id="top">
     <div id="goal"><button type="button" id="g-name"></button><div id="g-need"></div></div>
-    <nav aria-label="ほかの画面"><button type="button" data-open="list">一覧</button><button type="button" data-open="shelf">棚</button><button type="button" data-open="set">設定</button></nav>
+    <nav aria-label="ほかの画面"><button type="button" data-open="list">一覧</button><button type="button" data-open="shelf">棚</button><button type="button" data-open="route">地図</button><button type="button" data-open="set">設定</button></nav>
   </header>
   <p id="toast" role="status" hidden></p>
   <section id="paper" aria-label="指示">
@@ -41,6 +41,10 @@
   <footer><p id="tr-msg" role="status"></p><button type="button" id="tr-model" class="link">お手本の形で取る</button><div class="row"><button type="button" id="tr-redo" class="btn">書きなおす</button><button type="button" id="tr-cut" class="btn red">くり抜く</button></div></footer>
 </section>
 
+<section id="count" hidden aria-live="assertive"><p id="ct-n"></p><button type="button" id="ct-stop" class="link">止める</button></section>
+<section id="clock" hidden><p id="ck-t"></p><p id="ck-n" role="timer"></p><p id="ck-s">画面を消すと、終わりの音が鳴りません。</p><button type="button" id="ck-stop" class="btn"></button></section>
+
+<dialog id="d-route" class="sheet" aria-labelledby="h-route"><header><h2 id="h-route">地図</h2><button type="button" class="x">閉じる</button></header><div id="rt"></div></dialog>
 <dialog id="d-list" class="sheet" aria-labelledby="h-list"><header><h2 id="h-list">指示の一覧</h2><button type="button" class="x">閉じる</button></header><p class="lead">やりたい物を押すと、その指示が出ます。</p><div id="l-kinds" class="chips"></div><div id="l-items"></div></dialog>
 <dialog id="d-shelf" class="sheet" aria-labelledby="h-shelf"><header><h2 id="h-shelf">棚</h2><button type="button" class="x">閉じる</button></header><div id="sh"></div></dialog>
 <dialog id="d-label" class="sheet" aria-labelledby="h-label"><header><h2 id="h-label">ラベル</h2><button type="button" class="x">閉じる</button></header>
@@ -62,7 +66,7 @@
   <h3>記録の置き場所</h3><p id="o-where"></p>
   <h3>安全のために</h3><p>運転中、歩いている最中、火を使っている最中は、画面を見ないでください。人の顔や、家の中の書類は、写さないようにしてください。</p>
   <h3>やり直し</h3><p id="o-ask" hidden>字も、写真の控えも、ラベルも、全部消えます。元には戻せません。</p><button type="button" id="o-reset" class="btn">最初からやり直す</button>
-  <p class="small">指示は、臨床心理士・作業療法士・社会教育士・遊びの専門家の役をそれぞれ受け持った4つのAIが案を出し、作り手のAIが選びました。医療や治療のためのものではありません。</p>
+  <p class="small">指示は、作り手のAIが、専門家の役を受け持ったAIの案をもとに作りました。一部は、心理学の研究も参考にしています。くじは、端末の乱数で引きます。好みや過去の記録は使いません。医療や治療のためのものではありません。</p>
 </dialog>
 <script src="vendor/matter.min.js"></script>
 <script type="module" src="js/app.js"></script>

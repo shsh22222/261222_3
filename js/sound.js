@@ -14,5 +14,8 @@ export const sound = {
   tap() { if (wake()) tone(520, 0, .05, .07, 'triangle'); },
   print() { if (ac && on && ac.state === 'running') noise(0, .025, .05, 2100); },
   tear() { if (wake()) noise(0, .2, .16, 2600, 'bandpass', 900); },
+  count(n) { if (wake()) { tone(hz(12), 0, .16, .22, 'square'); if (n === 1) tone(hz(12), .5, .1, .12, 'square'); } },
+  go() { if (wake()) { tone(hz(24), 0, .7, .22, 'square'); tone(hz(19), 0, .7, .12, 'triangle'); } },
+  shred() { if (wake()) { noise(0, 1.2, .22, 900, 'bandpass', 2400); tone(95, 0, 1.1, .12, 'sawtooth', 130); } },
   done() { if (wake()) [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(hz(n), i * .13, 1.6, .12, 'triangle')); },
 };

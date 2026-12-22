@@ -96,7 +96,7 @@ $('here').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) retu
 function drawOffice() {
   const day = Math.floor((Date.now() - S.start) / 864e5) + 1, sum = o => Object.values(o).reduce((a, b) => a + b, 0), mats = MATERIALS.flatMap(g => g[1].map(m => m[0]));
   $('stats').innerHTML = [['勤続', `${day}日目`], ['指差し確認', `${mats.reduce((a, k) => a + (S.seen[k] || 0), 0)}件`], ['起こした奇跡', `${sum(S.miracles)}件`], ['回した年', `${S.years}年`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  $('o-place').value = S.place; $('o-sound').checked = S.sound; $('o-voice').checked = S.voice; $('o-tilt').checked = S.tilt; $('o-tilt-row').hidden = !('DeviceOrientationEvent' in window) || !matchMedia('(pointer:coarse)').matches; $('o-ask').hidden = true; $('o-quit').textContent = '辞職する'; $('o-quit').dataset.sure = '';
+  $('o-place').value = S.place; $('o-sound').checked = S.sound; $('o-voice').checked = S.voice; $('o-tilt').checked = S.tilt; $('o-tilt-row').hidden = inClaude || !('DeviceOrientationEvent' in window) || !matchMedia('(pointer:coarse)').matches; $('o-ask').hidden = true; $('o-quit').textContent = '辞職する'; $('o-quit').dataset.sure = '';
 }
 $('o-place').innerHTML = $('od-place').innerHTML = PLACES.map(p => `<option>${p.name}</option>`).join('');
 $('o-place').onchange = e => { S.place = e.target.value; times = null; world.setPlace(place()); save.touch(); badge(); sky(); };

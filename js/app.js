@@ -10,7 +10,8 @@ import { drawPhoto, toBlob, readImage, KINDS, STATES } from './photo.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const inClaude = !!window.claude?.use, save = new Save(), world = new World($('world'), sound), START = [['人', .1, 5, 0], ['木', .3, 6, .2], ['木', .5, 7.5, -.3], ['鳥', .7, 9, .3], ['口', .9, 6.5, .1], ['猫', .16, 9, 0]];
 let S = save.data, downloads = null, held = null, plateT, msgT, tipI = 0, times = null, shot = null, shotUp = true, photoState = STATES[0], pick = [], detail = null;
-const place = () => placeOf(S.place), title = () => S.ends.god ? '神（代行・猫公認）' : '神（代行）', two = n => String(n).padStart(2, '0'), has = o => Object.keys(o).length;
+const place = () => placeOf(S.place), title = () => S.ends.god ? '神（代行・猫公認）' : '神（代行）', two = n => String(n).padStart(2, '0'), jst = d => { const j = new Date(+d + 324e5); return { m: j.getUTCMonth() + 1, d: j.getUTCDate(), t: `${two(j.getUTCHours())}:${two(j.getUTCMinutes())}` }; }, // 空の計算は日本の各地なので、表示も日本時間
+   has = o => Object.keys(o).length;
 
 // ── 電光掲示板 ──
 function say(text, sec = 6) { $('led-msg').textContent = text; clearTimeout(msgT); msgT = setTimeout(tip, sec * 1000); }
@@ -19,8 +20,8 @@ function tip() { say(TIPS[tipI++ % TIPS.length], 11); }
 function until(d) { const m = Math.max(1, Math.round((d - Date.now()) / 60000)); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + '分' : ''}`; }
 function sky() {
   const moving = world.sky.held || world.sky.back, el = $('led-sky'); let a, b;
-  if (moving) { const c = world.clock(); a = `${c.date.getMonth() + 1}月${c.date.getDate()}日 ${two(c.h)}:${two(c.m)}`; b = `${sekkiOf(world.sky.lam)}・${world.season}`; }
-  else { const d = new Date(); a = `${d.getMonth() + 1}月${d.getDate()}日 ${two(d.getHours())}:${two(d.getMinutes())}`; const t = sunNext(); b = t ? `${t[0]}まで ${until(t[1])}` : ''; }
+  if (moving) { const c = world.clock(), j = jst(c.date); a = `${j.m}月${j.d}日 ${two(c.h)}:${two(c.m)}`; b = `${sekkiOf(world.sky.lam)}・${world.season}`; }
+  else { const j = jst(new Date()); a = `${j.m}月${j.d}日 ${j.t}`; const t = sunNext(); b = t ? `${t[0]}まで ${until(t[1])}` : ''; }
   const h = `${a}|${b}`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = `<span>${esc(a)}</span><span>${esc(b)}</span>`; } document.documentElement.classList.toggle('night', world.sun.alt < -3);
 }
 function sunNext() { const now = new Date(), day = now.toDateString() + S.place; if (times?.day !== day) { const n = new Date(+now + 864e5); times = { day, a: sunTimes(now, place()), b: sunTimes(n, place()) }; } return [['日の出', times.a.rise], ['日の入り', times.a.set], ['日の出', times.b.rise]].find(t => t[1] && t[1] > now); }
@@ -39,8 +40,8 @@ function happen(ev) { // 世界で何かが起きた。いまの要望にかな�
 }
 function checks() { // 空の検品。いま本当に見えるはずのものだけ
   const now = new Date(), d = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`, t = sunTimes(now, place()), m = moonPosition(now, place()), s = sunPosition(now, place()), out = [], dir = p => ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][Math.round(azimuth(p) / 45) % 8], near = (x, a, b) => x && now - x > a * 6e4 && now - x < b * 6e4;
-  if (near(t.set, -45, 25)) out.push({ id: 'set' + d, k: '夕焼け', text: `きょうの夕焼けが納品されます。日の入りは${two(t.set.getHours())}:${two(t.set.getMinutes())}、方角は${dir(s)}です。`, drop: '花' });
-  if (near(t.rise, -40, 40)) out.push({ id: 'rise' + d, k: '日の出', text: `きょうのぶんの日が届きます。${two(t.rise.getHours())}:${two(t.rise.getMinutes())}、${dir(s)}の空です。`, drop: '生' });
+  if (near(t.set, -45, 25)) out.push({ id: 'set' + d, k: '夕焼け', text: `きょうの夕焼けが納品されます。日の入りは${jst(t.set).t}、方角は${dir(s)}です。`, drop: '花' });
+  if (near(t.rise, -40, 40)) out.push({ id: 'rise' + d, k: '日の出', text: `きょうのぶんの日が届きます。${jst(t.rise).t}、${dir(s)}の空です。`, drop: '生' });
   if (m.alt > 6 && s.alt < 8 && (m.elongation > 20 && m.elongation < 340)) { const f = nextMoon(now), n = Math.round((f - now) / 864e5); out.push({ id: 'moon' + d, k: '月', text: `${moonName(m.elongation)}が、${dir(m)}の空、高さ${Math.round(m.alt)}度に出ているはずです。${n > 0 && n < 8 ? `満月まで、あと${n}日。` : ''}曇りなら、また今度。`, drop: '月' }); }
   return out.filter(c => !S.checks[c.id]);
 }
@@ -156,7 +157,7 @@ function layout() { const t = $('top').getBoundingClientRect(), a = $('app').get
 async function begin(d) {
   save.open(); const kept = clean(d?.save); if (kept && kept.at >= save.data.at) save.data = kept; S = save.data; sound.on = S.sound; world.stars = S.stars; await Promise.race([document.fonts.load('60px "Dela Gothic One"', '木'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   strip(); say('', 3); world.setPlace(place()); layout(); world.setPlace(place()); if (S.start) { world.load(S.world || START); badge(); say('おかえりなさい。世界は、そのままです。'); } else { world.load([]); intro(); } sky(); tilt(); world.start(); setInterval(() => { if (!document.hidden) { sky(); badge(); } }, 20000);
-  save.onChange = () => { const was = S.start; S = save.data; sound.on = S.sound; world.stars = S.stars; world.setPlace(place()); if (!was && S.start) { $('intro').hidden = true; world.load(S.world || START); } strip(); sky(); }; save.connect(); if (inClaude) Promise.resolve(window.claude.use('downloads')).then(x => downloads = x).catch(() => {});
+  save.onChange = newer => { const was = S.start; S = save.data; sound.on = S.sound; world.stars = S.stars; world.setPlace(place()); if (S.start && (!was || newer)) { $('intro').hidden = true; world.load(S.world || START); } else if (was && !S.start) { world.load([]); intro(); } strip(); sky(); }; save.connect(); if (inClaude) Promise.resolve(window.claude.use('downloads')).then(x => downloads = x).catch(() => {});
   if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});
 }
 new ResizeObserver(() => world.place && layout()).observe($('app')); setInterval(() => { if (S.start && !document.hidden && world.blocks.length) { S.world = world.dump(); save.data.at = Date.now(); save.write(); } }, 15000);

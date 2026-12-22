@@ -88,6 +88,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--ink);b
 /* 着信 */
 #intro,#end{position:fixed;inset:0;z-index:30;background:#1c98e6;color:#fff;display:grid;overflow:hidden auto}
 #call{display:grid;justify-items:center;align-content:space-evenly;padding:calc(20px + var(--st)) 24px calc(30px + var(--sb));text-align:center;position:relative;overflow:hidden}
+#intro:has(#talk:not([hidden])){overflow:hidden}
 .who{font:400 clamp(56px,21vw,112px)/1.08 var(--dela);position:relative}.sub{position:relative;font-size:18px}
 .rings i{position:absolute;left:50%;top:38%;width:150vmax;height:150vmax;margin:-75vmax;border-radius:50%;background:#38aaea;animation:ring 3s linear infinite}.rings i:nth-child(2){background:#6cc4f2;animation-delay:-1s}.rings i:nth-child(3){background:#1c98e6;animation-delay:-2s}
 @keyframes ring{from{transform:scale(0)}to{transform:scale(1)}}

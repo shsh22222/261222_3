@@ -43,7 +43,7 @@ test('要望はすべてかなえられる', () => {
 test('記録：二台ぶんを合わせても減らず、やり直しは新しいほうを取る', () => {
   const a = { ...fresh(), at: 5, start: 10, made: { 林: 3 }, seen: { 木: 2 }, place: '東京' }, b = { ...fresh(), at: 9, start: 4, made: { 林: 1, 森: 8 }, seen: { 木: 1, 水: 4 }, place: '沖縄' }, m = merge(a, b);
   assert.deepEqual([m.made, m.seen, m.start, m.place], [{ 林: 1, 森: 8 }, { 木: 2, 水: 4 }, 4, '沖縄']); assert.deepEqual(merge(b, a).made, m.made);
-  assert.deepEqual(merge(b, { ...fresh(), reset: 99, at: 1 }).made, {}); assert.equal(merge(a, null), a);
+  assert.deepEqual(merge(b, { ...fresh(), reset: 99, at: 1 }).made, {}); assert.equal(merge(a, null), a); assert.equal(merge(fresh(), fresh()).start, 0);
 });
 test('記録：形のおかしなものは受け取らない', () => {
   assert.equal(clean(null), null); assert.equal(clean({ v: 2 }), null);

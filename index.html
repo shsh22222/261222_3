@@ -2,126 +2,139 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>ここ天国</title>
-<meta name="claude:search" content="A Japanese phone app for noticing small moments of happiness. Each moment you save adds a house, tree, hot spring or lantern to an illustrated island, under a woodblock-style sky that follows the real sun, moon and season. It also suggests things to do now, plays nature sounds with a breathing guide, and shows your patterns. Gratitude journal, savoring diary, 七十二候 calendar.">
+<title>神さま代行</title>
+<meta name="claude:search" content="漢字でできた世界を動かすスマホ用の遊び。休みに入った神さまの代行になり、木と木をぶつけて林、口と鳥で鳴、という具合に字を合わせて天国を完成させる。空の日をつかむと時刻と季節が動き、現実で見つけたものを「ヨシ！」と指差し確認すると材料の字が降ってくる。工事看板のような見た目の、物理演算パズル、箱庭、漢字ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="「ここ、天国だ」と思った瞬間を残すと、自分だけの島が育つアプリ。空は、本物の太陽と月と季節に合わせて動きます。">
-<meta name="theme-color" content="#0f2f63">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ここ天国">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="神さまが7日目の休みから戻りません。代行をお願いします。">
+<meta name="theme-color" content="#14204f">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@500;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="fonts/DelaGothicOne.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-isle" viewBox="0 0 24 24"><path d="M3 17c2-5 5-8 9-8s7 3 9 8M2 20.5c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1M12 9V4m0 0c-2-2-5-1-5.5 1M12 4c2-2 5-1 5.5 1"/></symbol>
-  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
-  <symbol id="i-breath" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.3 2.3 0 1 1-2.3 2.3"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.5v13.5c3-.5 6-.1 8 1.5 2-1.6 5-2 8-1.5V4.5C17 4 14 4.4 12 6zm0 0v13.5"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
-  <symbol id="i-keep" viewBox="0 0 24 24"><path d="M6.5 4h11v16l-5.5-4-5.5 4z"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-l" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
-  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-</defs></svg>
+<main id="app">
+  <canvas id="world" aria-label="漢字でできた世界。字をつかんで、別の字にぶつけると、新しい字になります。台帳からも同じことができます。" role="img"></canvas>
 
-<canvas id="world" role="img" aria-label="海にうかぶ、あなたの島"></canvas>
-<div id="grain" aria-hidden="true"></div>
+  <header id="top">
+    <div id="led" role="status" aria-live="polite"><p id="led-sky"></p><p id="led-msg"></p></div>
+    <button id="strip" type="button"><b id="strip-from"></b><span id="strip-text"></span></button>
+    <div id="plate" hidden><strong id="plate-eq"></strong><p id="plate-say"></p></div>
+  </header>
 
-<main>
-  <section id="v-welcome" class="view" hidden aria-labelledby="w-title">
-    <div class="over"><h1 id="w-title">「ここ、天国だ」と<br>言いたくなるものは？</h1><p>選ぶたびに、あなたの島に何かが建ちます。</p></div>
-    <div class="panel" id="w-panel">
-      <div id="loves" class="chips" role="group" aria-label="好きなもの"></div>
-      <label class="line" for="w-place">空を合わせる場所<select id="w-place"></select></label>
-      <button id="w-go" class="main" type="button">島で暮らしはじめる</button>
-    </div>
-  </section>
-
-  <section id="v-shima" class="view" hidden aria-label="島">
-    <header class="over top">
-      <button id="kou" type="button" aria-haspopup="dialog"><span id="k-sekki"></span><b id="k-name"></b><span id="k-yomi"></span></button>
-      <div class="side"><button id="gear" class="round" type="button" aria-label="設定"><svg><use href="#i-gear"/></svg></button><p id="sunline"></p></div>
-    </header>
-    <div class="foot" id="foot">
-      <div class="isle"><button id="prev" class="round" type="button" aria-label="前の島へ"><svg><use href="#i-l"/></svg></button><p id="isle-name" aria-live="polite"></p><button id="next" class="round" type="button" aria-label="次の島へ"><svg><use href="#i-r"/></svg></button></div>
-      <article id="now" class="card" aria-live="polite"></article>
-    </div>
-  </section>
-
-  <section id="v-sasoi" class="view scroll" hidden aria-labelledby="s-title">
-    <div class="over head"><h1 id="s-title">いまから、何しよう</h1></div>
-    <div class="panel tall">
-      <div id="filters"></div>
-      <div id="invites"></div>
-      <button id="shuffle" class="sub" type="button">ほかの誘いを見る</button>
-      <p id="care" class="note" hidden>つらさが続くときは、ひとりで抱えなくて大丈夫です。よりそいホットライン <a href="tel:0120279338">0120-279-338</a>（24時間・通話無料。岩手・宮城・福島からは <a href="tel:0120279226">0120-279-226</a>）</p>
-      <h2>とっておき</h2>
-      <p class="hint">いつかやりたいことを、ここに置いておけます。</p>
-      <form id="wish"><input id="wish-text" maxlength="60" aria-label="やりたいこと" placeholder="例：始発で海へ行く" autocomplete="off"><button type="submit" class="sub">置く</button></form>
-      <div id="saved"></div>
-    </div>
-  </section>
-
-  <section id="v-hitoiki" class="view" hidden aria-labelledby="h-title">
-    <div class="over head" id="h-head"><h1 id="h-title">ひと息</h1><p>耳と呼吸だけで、いま居る場所を変える。</p></div>
-    <div id="ring" aria-hidden="true"><i></i><b id="ring-text">4秒吸って<br>6秒吐く</b></div>
-    <p id="h-say" class="sr" aria-live="polite"></p>
-    <div class="panel" id="h-panel">
-      <div id="h-set"><div id="sounds" class="chips" role="group" aria-label="音（重ねられます）"></div><div id="mins" class="seg" role="group" aria-label="長さ"></div></div>
-      <p id="h-left" hidden></p>
-      <button id="h-go" class="main" type="button">はじめる</button>
-    </div>
-  </section>
-
-  <section id="v-ashiato" class="view scroll" hidden aria-labelledby="a-title">
-    <div class="over head"><h1 id="a-title">足あと</h1></div>
-    <div class="panel tall"><div id="insight"></div>
-      <div id="finder"><input id="q" type="search" aria-label="足あとをさがす" placeholder="ことばでさがす" autocomplete="off"><div id="q-kinds" class="chips scrollx" role="group" aria-label="種類でしぼる"></div></div>
-      <div id="log"></div></div>
-  </section>
+  <nav id="tabs" aria-label="仕事">
+    <button type="button" data-open="wish"><b>願</b><span>要望</span></button>
+    <button type="button" data-open="photo"><b>写</b><span>写真</span></button>
+    <button type="button" data-open="yoshi" id="b-yoshi"><i></i><b>ヨシ！</b></button>
+    <button type="button" data-open="book"><b>帳</b><span>台帳</span></button>
+    <button type="button" data-open="office"><b>局</b><span>事務所</span></button>
+  </nav>
 </main>
 
-<nav id="tabs" hidden aria-label="メニュー">
-  <a href="#shima"><svg><use href="#i-isle"/></svg>島</a>
-  <a href="#sasoi"><svg><use href="#i-mail"/></svg>誘い</a>
-  <button id="stamp" type="button" aria-haspopup="dialog"><b aria-hidden="true">天</b>ここ天国！</button>
-  <a href="#hitoiki"><svg><use href="#i-breath"/></svg>ひと息</a>
-  <a href="#ashiato"><svg><use href="#i-book"/></svg>足あと</a>
-</nav>
-
-<dialog id="d-cap" aria-labelledby="c-title"><form id="cap" method="dialog">
-  <header><h2 id="c-title">ここ天国！</h2><button class="round" type="button" data-close aria-label="閉じる"><svg><use href="#i-x"/></svg></button></header>
-  <p id="c-from" class="hint" hidden></p>
-  <textarea id="c-text" rows="2" maxlength="280" aria-label="何があったか" placeholder="何があった？ ひとことで"></textarea>
-  <fieldset><legend>島に建つもの</legend><div id="c-kinds"></div></fieldset>
-  <fieldset><legend>だれと</legend><div id="c-who" class="chips"></div></fieldset>
-  <fieldset><legend>どのくらい天国？</legend><div id="c-level" class="seg"></div></fieldset>
-  <div class="shot"><label for="c-photo" class="sub" id="c-photo-l"><svg><use href="#i-cam"/></svg>写真</label><input id="c-photo" type="file" accept="image/*" class="sr">
-  <label for="c-at" class="when">いつ<input id="c-at" type="datetime-local"></label></div>
-  <div id="c-prev" hidden><img alt="そえる写真"><button type="button" class="sub">写真をはずす</button></div>
-  <button id="c-save" class="main" type="submit">島に残す</button>
-</form></dialog>
-
-<dialog id="d-mem" aria-label="思い出"><div id="mem"></div></dialog>
-<dialog id="d-card" aria-labelledby="pc-title"><header><h2 id="pc-title">絵はがき</h2><button class="round" type="button" data-close aria-label="閉じる"><svg><use href="#i-x"/></svg></button></header><img id="pc-img" alt="絵はがきの見本"><p id="pc-note" class="hint"></p><div class="two"><button id="pc-share" class="main" type="button" hidden>送る</button><button id="pc-save" class="sub" type="button" hidden>画像を保存</button></div></dialog>
-<dialog id="d-kou" aria-label="きょうの暦"><div id="koyomi"></div></dialog>
-<dialog id="d-set" aria-labelledby="set-title">
-  <header><h2 id="set-title">設定</h2><button class="round" type="button" data-close aria-label="閉じる"><svg><use href="#i-x"/></svg></button></header>
-  <label class="line" for="place">空を合わせる場所<select id="place"></select></label>
-  <p class="hint">日の出・日の入り・月は、都道府県庁のあたりの位置で計算しています。</p>
-  <div id="install" hidden><h3>スマホのアプリにする</h3><p id="install-how"></p><button id="install-go" class="sub" type="button" hidden>ホーム画面に追加</button></div>
-  <h3>思い出の置き場所</h3><p id="kept"></p>
-  <div class="two" id="backup"><button id="b-save" class="sub" type="button">控えを書き出す</button><label for="b-load" class="sub">控えから戻す</label><input id="b-load" type="file" accept="application/json,.json" class="sr"></div>
-  <h3>まっさらに戻す</h3><p>すべての思い出と写真を消します。元には戻せません。</p><button id="wipe" class="sub danger" type="button">全部消す</button>
+<dialog id="d-yoshi" class="sheet" aria-labelledby="h-yoshi">
+  <header><h2 id="h-yoshi">いま、見えるものは？</h2><button type="button" class="x">閉じる</button></header>
+  <p class="lead">本物が見えているものを、ひとつ選びます。指差して確認すると、世界に降ってきます。</p>
+  <div id="mats"></div>
 </dialog>
-<div id="toast" role="status" hidden><span></span><button type="button" hidden></button></div>
+
+<dialog id="d-wish" class="sheet" aria-labelledby="h-wish">
+  <header><h2 id="h-wish">要望</h2><button type="button" class="x">閉じる</button></header>
+  <div id="wishes"></div>
+</dialog>
+
+<dialog id="d-photo" class="sheet" aria-labelledby="h-photo">
+  <header><h2 id="h-photo">工事写真</h2><button type="button" class="x">閉じる</button></header>
+  <p class="lead">いい景色を見つけたら、黒板を入れて一枚。あなたの施工として記録に残ります。</p>
+  <canvas id="photo" width="1080" height="1350" role="img" aria-label="黒板つきの工事写真"></canvas>
+  <div class="row">
+    <label class="btn" for="p-file">現実の写真を使う<input id="p-file" type="file" accept="image/*"></label>
+    <button type="button" class="btn alt" id="p-world">世界を撮る</button>
+  </div>
+  <label for="p-kind">工種（なにをつくったか）</label>
+  <input id="p-kind" type="text" maxlength="12" autocomplete="off" value="世界">
+  <div class="chips" id="p-kinds"></div>
+  <p class="lab">状況</p>
+  <div class="chips" id="p-states"></div>
+  <p class="note" id="p-note"></p>
+  <div class="row"><button type="button" class="btn" id="p-save">画像を保存する</button><button type="button" class="btn alt" id="p-share">送る</button></div>
+</dialog>
+
+<dialog id="d-book" class="sheet" aria-labelledby="h-book">
+  <header><h2 id="h-book">台帳</h2><button type="button" class="x">閉じる</button></header>
+  <div id="goal"></div>
+  <div id="detail" aria-live="polite"></div>
+  <div id="made"></div>
+  <h3>世界にある字を、ここからぶつける</h3>
+  <p class="lead">ふたつ選ぶと、ぶつかります。</p>
+  <div class="tiles" id="here"></div>
+  <h3>奇跡でしか降ってこない字</h3>
+  <div class="tiles" id="golds"></div>
+</dialog>
+
+<dialog id="d-office" class="sheet" aria-labelledby="h-office">
+  <header><h2 id="h-office">事務所</h2><button type="button" class="x">閉じる</button></header>
+  <dl id="stats"></dl>
+  <label for="o-place">担当地域（空の計算に使います）</label>
+  <select id="o-place"></select>
+  <label class="sw"><input type="checkbox" id="o-sound"><span>音を出す</span></label>
+  <label class="sw"><input type="checkbox" id="o-voice"><span>「ヨシ！」を声で言う</span></label>
+  <label class="sw" id="o-tilt-row"><input type="checkbox" id="o-tilt"><span>スマホを傾けると、重力も傾く</span></label>
+  <h3>困ったときの手引き</h3>
+  <ul class="how">
+    <li><b>ぶつける</b>字をつかんで、別の字に重ねます。合う相手は、そわそわします。</li>
+    <li><b>割る</b>できた字を、二回つづけてたたきます。</li>
+    <li><b>返す</b>いらない字は、画面の上へ放り投げます。</li>
+    <li><b>日を動かす</b>横で時刻、高さで季節。上下に一往復で一年です。</li>
+    <li><b>風と雨</b>空を払うと風。雲を左右にこすると雨。</li>
+  </ul>
+  <h3>人事</h3>
+  <div class="row"><button type="button" class="btn alt" id="o-tidy">世界を片づける</button><button type="button" class="btn red" id="o-quit">辞職する</button></div>
+  <p class="note" id="o-ask" hidden></p>
+  <p class="note">記録は、この端末と、あなただけの保管場所にあります。写真は送信されません。書体は Dela Gothic One と Zen Maru Gothic、物理演算は Matter.js です。</p>
+</dialog>
+
+<div id="point" hidden role="dialog" aria-modal="true" aria-labelledby="pt-what">
+  <button type="button" class="x" id="pt-x">やめる</button>
+  <p id="pt-lead"></p>
+  <button type="button" id="pt-go" aria-describedby="pt-lead pt-hint"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle id="pt-ring" cx="100" cy="100" r="92" pathLength="100"/></svg><strong id="pt-what"></strong></button>
+  <p id="pt-hint"></p>
+  <p id="pt-do">押しつづけて、確認</p>
+  <div id="pt-yoshi" aria-hidden="true"><span>ヨ</span><span>シ</span><span>！</span></div>
+</div>
+
+<div id="intro" hidden>
+  <div id="call">
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="who">天界<br>人事部</p><p class="sub" id="call-sub">着信中</p>
+    <div class="row"><button type="button" id="c-no">出ない</button><button type="button" id="c-yes">出る</button></div>
+  </div>
+  <button id="talk" type="button" hidden><span id="talk-text"></span><small>押すと、つづき</small></button>
+  <div id="order" hidden>
+    <div class="paper">
+      <h1>辞令</h1>
+      <p>あなた 殿</p>
+      <p class="big">神（代行）を命ずる</p>
+      <p>期間は、神さまが<br>休みから戻るまで。</p>
+      <p>業務は、天国の施工。</p>
+      <p id="od-date"></p>
+      <p class="sign">天界 人事部<em>天</em></p>
+    </div>
+    <label for="od-place">担当地域</label>
+    <select id="od-place"></select>
+    <button type="button" class="btn" id="od-ok">拝命する</button>
+  </div>
+</div>
+
+<div id="end" hidden role="dialog" aria-modal="true" aria-labelledby="end-big">
+  <strong id="end-big"></strong>
+  <div id="end-text"></div>
+  <div class="row"><button type="button" class="btn alt" id="end-photo">工事写真に残す</button><button type="button" class="btn" id="end-ok">世界へ戻る</button></div>
+</div>
+
+<script src="vendor/matter.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

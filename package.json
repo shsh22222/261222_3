@@ -1,1 +1,1 @@
-{"name":"koko-tengoku","private":true,"type":"module","scripts":{"test":"TZ=Asia/Tokyo node --test tests/*.test.js","start":"python3 -m http.server 8080"}}
+{"name":"kamisama-daiko","private":true,"type":"module","scripts":{"test":"TZ=Asia/Tokyo node --test tests/*.test.js","start":"python3 -m http.server 8080"}}

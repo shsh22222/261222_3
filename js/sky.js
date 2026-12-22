@@ -16,6 +16,10 @@ export function sunLongitude(date) {
   return mod(L + C - 0.00569 - 0.00478 * sin(125.04 - 1934.136 * T), 360);
 }
 
+const SEKKI = '立春 雨水 啓蟄 春分 清明 穀雨 立夏 小満 芒種 夏至 小暑 大暑 立秋 処暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒'.split(' ');
+/** 太陽の黄経から、二十四節気の名前 */
+export const sekkiOf = lon => SEKKI[Math.floor(mod(lon - 315, 360) / 15)];
+
 function moonEcliptic(date) {
   const T = (jd(date) - 2451545) / 36525;
   const L = 218.3164 + 481267.8812 * T;
@@ -37,7 +41,7 @@ function horizontal(date, lon, lat, place) {
   const gmst = 280.46061837 + 360.98564736629 * (jd(date) - 2451545);
   const ha = mod(gmst + place.lon - ra + 180, 360) - 180;
   const alt = Math.asin(sin(place.lat) * sin(dec) + cos(place.lat) * cos(dec) * cos(ha)) / R;
-  return { alt, ha };
+  return { alt, ha, dec };
 }
 
 export const sunPosition = (date, place) => horizontal(date, sunLongitude(date), 0, place);
@@ -89,52 +93,4 @@ export function moonName(e) {
   const names = [[10, '新月'], [40, '三日月'], [80, '五日月'], [100, '上弦の月'], [150, '十日夜の月'], [172, '十三夜の月'],
     [188, '満月'], [202, '十六夜の月'], [214, '立待月'], [228, '居待月'], [260, '寝待月'], [280, '下弦の月'], [345, '有明の月'], [361, '新月']];
   return names.find(n => e < n[0])[1];
-}
-
-// ───────── 空の色 ─────────
-// 太陽の高さごとの色。朝と夕で別の刷り。[高度, 天, 中, 地平, 海の奥, 海の手前, 遠山, 近山, 霞, 染まる色, 染まる強さ]
-const NIGHT = [
-  [-90, '#0a1838', '#142c5a', '#2a4c80', '#1b3767', '#0a1734', '#20406f', '#15305a', '#3c5c8f', '#0f2350', .62],
-  [-15, '#0a1838', '#15305f', '#32568c', '#1f3d70', '#0b1938', '#23457a', '#173461', '#43649a', '#0f2350', .62],
-];
-const HIGH = [
-  [22, '#2a78bd', '#7fc3e6', '#dcf2f3', '#6db4d3', '#1c5f97', '#8fc0d6', '#5f9fb9', '#ffffff', '#fff3d0', .04],
-  [90, '#1566b0', '#5db2e2', '#d3eff4', '#57aad0', '#14548c', '#86bbd4', '#5598b5', '#ffffff', '#ffffff', 0],
-];
-const EVE = [
-  ...NIGHT,
-  [-7, '#1a2b66', '#5d5897', '#e98a78', '#6d5f97', '#182555', '#4c4f8a', '#34396f', '#a883a8', '#2c2f6b', .5],
-  [-1, '#31559a', '#d38f98', '#ff8a4e', '#d8806f', '#2a3f78', '#7f6795', '#574f80', '#ffc3a0', '#c4574a', .34],
-  [5, '#3f7cba', '#e9c3a4', '#ffb765', '#d9a27d', '#2f5f93', '#94889f', '#6c7793', '#fff0d6', '#f08a4a', .2],
-  [12, '#2f7dc0', '#9fd0e2', '#ffeabf', '#84bccf', '#22669d', '#8db4c8', '#6496b0', '#fffaf0', '#ffce85', .1],
-  ...HIGH,
-];
-const MORN = [
-  ...NIGHT,
-  [-7, '#1f3b78', '#6f7fb5', '#f0b3ae', '#7e86b4', '#1d3568', '#5a6a9f', '#405084', '#c3b0cc', '#33407a', .46],
-  [-1, '#4a80bd', '#e4c3cb', '#ffb59a', '#d3a7ab', '#35608f', '#8a90b3', '#647297', '#ffe3d8', '#d8847c', .24],
-  [5, '#4c93cc', '#cfe2e6', '#ffdcb0', '#b3cbd0', '#2f719f', '#9bb4c8', '#7097af', '#fff8ee', '#ffc79a', .12],
-  [12, '#3b8bc9', '#a8d8e8', '#fff0d2', '#8cc4d6', '#26699c', '#92bccf', '#689db6', '#ffffff', '#ffe5b8', .06],
-  ...HIGH,
-];
-const KEYS = ['top', 'mid', 'low', 'seaFar', 'seaNear', 'far', 'near', 'mist', 'tint'];
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-export const mix = (a, b, k) => {
-  const x = hex(a), y = hex(b);
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
-};
-
-/** 太陽の高さと時角から、その時刻の刷り色を作る */
-export function palette(sun) {
-  const table = sun.ha < 0 ? MORN : EVE;
-  let i = 0;
-  while (i < table.length - 2 && table[i + 1][0] < sun.alt) i++;
-  const a = table[i], b = table[i + 1];
-  const k = Math.min(1, Math.max(0, (sun.alt - a[0]) / (b[0] - a[0])));
-  const env = {};
-  KEYS.forEach((n, j) => env[n] = mix(a[j + 1], b[j + 1], k));
-  env.amt = a[10] + (b[10] - a[10]) * k;
-  env.lamp = Math.min(1, Math.max(0, (4 - sun.alt) / 8)); // 灯りのともり具合
-  env.night = sun.alt < -3;
-  return env;
 }

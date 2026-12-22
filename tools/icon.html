@@ -1,19 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>アイコンを描く</title>
-<!-- アプリの絵と同じ部品でアイコンを描く。icon(px, maskable) が PNG の dataURL を返す -->
-<script type="module">
-import { drawIsland, mist, skyAt } from '../js/scene.js';
-import { dyer } from '../js/sprites.js';
-import { placeOf } from '../js/places.js';
-window.icon = (px, mask) => {
-  const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), k = px / 512; g.scale(k, k);
-  const sky = skyAt(new Date('2026-05-10T12:00+09:00'), placeOf('東京')), z = mask ? 0.8 : 1;
-  const a = g.createLinearGradient(0, 0, 0, 360); a.addColorStop(0, '#0f2f63'); a.addColorStop(0.35, '#2a78bd'); a.addColorStop(1, '#d9f0f4'); g.fillStyle = a; g.fillRect(0, 0, 512, 512);
-  g.translate(256, 256); g.scale(z, z); g.translate(-256, -256);
-  g.fillStyle = '#d8391f'; g.beginPath(); g.arc(256, 206, 138, 0, 7); g.fill();
-  mist(g, -120, 176, 330, 22, '#ffffff', 1, 21); mist(g, 330, 116, 300, 20, '#ffffff', 1, 8);
-  const s = g.createLinearGradient(0, 330, 0, 640); s.addColorStop(0, '#6db4d3'); s.addColorStop(1, '#14548c'); g.fillStyle = s; g.fillRect(-200, 336, 912, 400);
-  drawIsland(g, 256, 392, 1.95, { key: 'icon', month: 5, items: [{ id: 'q3', kind: 'nature', level: 2 }, { id: 'h', kind: 'people', level: 2 }, { id: 's', kind: 'rest', level: 2 }] }, sky, 1.2, dyer(sky.env));
-  return c.toDataURL('image/png');
-};
-document.body.innerHTML = `<img src="${icon(512)}" width="256"> <img src="${icon(512, true)}" width="256">`;
-</script>
+<!DOCTYPE html><meta charset="utf-8"><title>アイコンの原画</title>
+<!-- 512x512で撮る。?m を付けると、切り抜き用に余白を広くする -->
+<style>@font-face{font-family:D;src:url(../fonts/DelaGothicOne.woff2)}body{margin:0;width:512px;height:512px;overflow:hidden;background:#1c98e6;position:relative}i{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}b{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:34px;background:#ffc800;transform:rotate(45deg);box-shadow:inset 0 0 0 12px #ffc800,inset 0 0 0 26px #1a1a1a}span{position:absolute;inset:0;display:grid;place-content:center;font:218px/1 D;color:#1a1a1a}main{position:absolute;inset:0}.m main{transform:scale(.8)}</style>
+<i style="width:660px;height:660px;background:#38aaea"></i><i style="width:540px;height:540px;background:#83cef4"></i><i style="width:400px;height:400px;background:#c9edfb"></i><main><b></b><span>神</span></main><script>if(location.search==='?m')document.body.className='m'</script>

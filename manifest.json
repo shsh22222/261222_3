@@ -1,23 +1,19 @@
 {
-  "name": "ここ天国",
-  "short_name": "ここ天国",
-  "description": "「ここ、天国だ」と思った瞬間を残すと、自分だけの島が育つアプリ。",
+  "name": "神さま代行",
+  "short_name": "神さま代行",
+  "description": "神さまが7日目の休みから戻りません。代行をお願いします。漢字をぶつけて、天国を完成させる遊び。",
   "lang": "ja",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f2f63",
-  "theme_color": "#0f2f63",
-  "categories": ["lifestyle", "health"],
+  "background_color": "#1c98e6",
+  "theme_color": "#14204f",
+  "categories": ["games", "entertainment"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "誘いを見る", "url": "./#sasoi" },
-    { "name": "ひと息つく", "url": "./#hitoiki" }
   ]
 }

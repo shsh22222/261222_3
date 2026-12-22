@@ -14,6 +14,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const on = (el, type, fn) => el.addEventListener(type, fn);
 const click = (root, sel, fn) => on(root, 'click', e => { const b = e.target.closest(sel); if (b && root.contains(b)) fn(b, e); });
 const hm = d => d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : 'なし';
+const hmJ = d => d ? (t => `${t.getUTCHours()}:${String(t.getUTCMinutes()).padStart(2, '0')}`)(new Date(+d + 9 * 3600000)) : 'なし'; // 空は日本の空なので、日の出入りは日本時間
 const WEEK = '日月火水木金土';
 const md = d => `${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）`;
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -52,7 +53,7 @@ function refreshSky() {
   scene.set({ sky });
   const k = kouOf(now), { rise, set } = sunTimes(now, place), next = rise && now < rise ? ['日の出', rise] : set && now < set ? ['日の入り', set] : null;
   $('k-sekki').textContent = `${k.sekki} ${k.part}`; $('k-name').textContent = k.name; $('k-yomi').textContent = k.yomi;
-  $('sunline').textContent = next ? `${next[0]}\n${hm(next[1])}` : `今夜は\n${moonName(sky.moon.elongation)}`;
+  $('sunline').textContent = next ? `${next[0]}\n${hmJ(next[1])}` : `今夜は\n${moonName(sky.moon.elongation)}`;
 }
 function refreshIsles(focus) {
   moments = store.moments(); const p = prefs(), map = new Map(), now = new Date();
@@ -248,7 +249,7 @@ function openKou() {
   const now = new Date(), k = kouOf(now), s = sunTimes(now, place), full = nextMoon(now, 0.5);
   $('koyomi').innerHTML = `<header><span>${k.sekki} ${k.part}　${md(k.from).replace(/（.*/, '')}〜${md(k.to).replace(/（.*/, '')}</span><button class="round" type="button" data-close aria-label="閉じる">${icon('x')}</button></header>
     <p class="name">${k.name}</p><p>${k.yomi}</p><p style="margin-top:12px">${k.mean}。</p>
-    <dl><dt>この時季に</dt><dd>${k.joy}</dd><dt>旬</dt><dd>${k.taste}</dd><dt>太陽</dt><dd>日の出 ${hm(s.rise)}　日の入り ${hm(s.set)}</dd><dt>月</dt><dd>${moonName(sky.moon.elongation)}、次の満月は${md(full)}</dd></dl>
+    <dl><dt>この時季に</dt><dd>${k.joy}</dd><dt>旬</dt><dd>${k.taste}</dd><dt>太陽</dt><dd>日の出 ${hmJ(s.rise)}　日の入り ${hmJ(s.set)}</dd><dt>月</dt><dd>${moonName(sky.moon.elongation)}、次の満月は${md(full)}</dd></dl>
     <button class="main" type="button" data-joy>やってみた</button><h3>これから</h3><dl>${upcoming(now).map(u => `<dt>${md(u.date)}</dt><dd>${u.label}</dd>`).join('')}</dl>
     <p class="hint">七十二候は、一年を約五日ずつに分けた昔ながらの暦です。</p>`;
   $('koyomi').dataset.say = k.joy; $('d-kou').showModal(); $('d-kou').scrollTop = 0;

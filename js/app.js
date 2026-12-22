@@ -4,7 +4,7 @@ import { sound } from './sound.js';
 import { trace } from './trace.js';
 import { ORDERS, KINDS, MOODS, orderOf, pick } from './orders.js';
 import { PARTS, RECIPES, recipeOf, combine, leavesOf, needsFind } from './data.js';
-import { nextStep, missing, suggest } from './next.js';
+import { joinable, missing, suggest } from './next.js';
 import { canvas, leafIds, paint, compose } from './piece.js';
 import { drawLabel, facts, jp } from './label.js';
 import { PLACES, placeOf } from './places.js';
@@ -94,7 +94,7 @@ function viewBye() { slip({ a: 'おやすみなさい。', how: '今日の指示
 // ── 重ねる ──
 /** いま重ねられる2つ。めざす字に必要な字は、ほかの字に使わせない */
 function joinNow() {
-  const have = stage.keys(), n = nextStep(S.goal, have); if (n.type === 'join') return n; const wantAll = [...leavesOf(S.goal)], spare = [...have].filter(k => { if (have.length > 9) return true; const i = wantAll.indexOf(k); if (i >= 0) { wantAll.splice(i, 1); return false; } return !(S.goal === '天国' && '天国'.includes(k)); });
+  const have = stage.keys(), n = joinable(S.goal, have); if (n) return n; const wantAll = [...leavesOf(S.goal)], spare = [...have].filter(k => { if (have.length > 9) return true; const i = wantAll.indexOf(k); if (i >= 0) { wantAll.splice(i, 1); return false; } return !(S.goal === '天国' && '天国'.includes(k)); });
   for (const [i, a] of spare.entries()) for (const b of spare.slice(i + 1)) { const r = combine(a, b); if (r && !S.made[r.k] && r.k !== '天国') return { type: 'join', a: r.a, b: r.b, k: r.k }; } return null;
 }
 const joinKey = (j = joinNow()) => (j ? j.k + stage.blocks.length : '');

@@ -11,6 +11,10 @@ export function nextStep(goal, have) {
   };
   return need(goal, true);
 }
+/** goal の途中の字のうち、いますぐ重ねられる物。順番を待たせない */
+export function joinable(goal, have) {
+  const n = nextStep(goal, have); if (n.type === 'join') return n; const walk = k => { const r = recipeOf(k); if (!r) return null; const h = [...have], both = [r.a, r.b].every(x => { const i = h.indexOf(x); return i >= 0 && h.splice(i, 1); }); return (both && !have.includes(k) ? { type: 'join', a: r.a, b: r.b, k } : null) || walk(r.a) || walk(r.b); }; return walk(goal);
+}
 /** まだ取っていない部品（同じ字も数える） */
 export function missing(goal, have) {
   const stock = [...have], out = []; const walk = (k, top) => { if (!top) { const i = stock.indexOf(k); if (i >= 0) { stock.splice(i, 1); return; } } const r = recipeOf(k); if (r) { walk(r.a); walk(r.b); } else out.push(k); };

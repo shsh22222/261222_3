@@ -5,7 +5,7 @@ import { sunTimes, nextMoon, sunLongitude, moonPosition, sekkiOf } from '../js/s
 import { placeOf, PLACES } from '../js/places.js';
 import { PARTS, RECIPES, FINAL, combine, recipeOf, leavesOf, needsFind, boxesOf } from '../js/data.js';
 import { ORDERS, KINDS, MOODS, orderOf, fits, pick } from '../js/orders.js';
-import { nextStep, missing, suggest } from '../js/next.js';
+import { nextStep, joinable, missing, suggest } from '../js/next.js';
 import { hull, outline, compose, shape, leafIds } from '../js/piece.js';
 import { facts } from '../js/label.js';
 import { merge, clean, fresh } from '../js/store.js';
@@ -33,6 +33,7 @@ test('字の表：重なりがなく、部品と並べかたがそろってい�
 });
 test('次の一手どおりに進めると、どの字も、天国もできる', () => {
   for (const goal of ['天国', ...RECIPES.map(r => r.k)]) { const have = []; let n = 0; while (!have.includes(goal)) { assert.ok(++n < 20, goal); const s = nextStep(goal, have); if (s.type === 'part') { assert.ok(missing(goal, have).includes(s.k)); have.push(s.k); } else { for (const k of [s.a, s.b]) have.splice(have.indexOf(k), 1); assert.equal(combine(s.a, s.b).k, s.k); have.push(s.k); } } assert.equal(n, leavesOf(goal).length * 2 - 1); }
+  assert.equal(joinable('天国', ['二', '立', '人']).k, '天'); assert.equal(joinable('天国', ['玉', '口', '二', '人']).k, '国'); assert.equal(joinable('天国', ['天', '国']).k, '天国'); assert.equal(joinable('天国', ['二', '玉', '木']), null); assert.equal(joinable('天国', ['天', '二', '人']), null);
   assert.equal(needsFind(suggest({ made: {}, open: false, have: [], dusk: false })), false);
 });
 test('指示の表：欠けや重なりがなく、同じ形で書かれている', () => {

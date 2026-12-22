@@ -35,7 +35,7 @@ export class World {
     this.engine = Engine.create({ enableSleeping: true }); this.engine.gravity.scale = .0015;
     this.blocks = []; this.parts = []; this.ptr = new Map(); this.sprites = new Map(); this.t = 0; this.stars = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.fx = { dark: 0, light: 0, water: 0, spin: 0, rainbow: 0, freeze: 0, rain: 0, snow: 0, breath: 0, flash: 0, quake: 0, clear: 0, rise: 0, storm: 0, bath: 0 };
-    this.sky = { ha: 0, lam: 0, held: false, back: 0 }; this.cloud = { x: 100, y: 200, vx: .12, rub: 0, dir: 0 }; this.moonAt = null; this.inset = { top: 150, bottom: 110 }; this.speed = 0;
+    this.sky = { ha: 0, lam: 0, held: false, back: 0 }; this.cloud = { x: 100, y: 200, vx: .12, rub: 0, dir: 0 }; this.moonAt = null; this.inset = { top: 150, bottom: 110 }; this.speed = 0; this.touched = 0; // 最後に触った時刻。しばらく触らないと、指の動きの見本が出る
     this.bg = Array.from({ length: 80 }, () => [Math.random(), Math.random() ** 1.4 * .8, Math.random() < .2 ? 2 : 1.2, Math.random() * 9]);
     Events.on(this.engine, 'collisionStart', e => { for (const p of e.pairs) { const v = Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y); if (v > 2.2) { const b = p.bodyA.ch ? p.bodyA : p.bodyB; if (b.ch) this.sound.hit(b.ch, v); } } });
     canvas.addEventListener('pointerdown', e => this.down(e)); canvas.addEventListener('pointermove', e => this.move(e));
@@ -82,7 +82,7 @@ export class World {
   }
   // ── 空 ──
   now(jump) {
-    const d = new Date(), s = sunPosition(d, this.place), m = moonPosition(d, this.place); this.real = { ha: s.ha, lam: sunLongitude(d), moon: m };
+    const d = new Date(), s = sunPosition(d, this.place), m = moonPosition(d, this.place); this.real = { ha: s.ha, alt: s.alt, lam: sunLongitude(d), moon: m };
     if (jump || (!this.sky.held && !this.sky.back)) { this.sky.ha = s.ha; this.sky.lam = this.real.lam; this.sky.fall = this.real.lam > 90 && this.real.lam < 270; } this.nowAt = this.t;
   }
   get dec() { return Math.asin(Math.sin(23.44 * R) * Math.sin(this.sky.lam * R)) / R; }
@@ -93,8 +93,9 @@ export class World {
     if (alt >= 0) return { alt, x: W / 2 + ha / h0 * W * .41, y: this.floor - 8 - alt / 80 * (this.floor - this.inset.top - 42) };
     const u = mod(ha - h0, 360) / (360 - 2 * h0); return { alt, x: W * .91 - u * W * .82, y: this.floor + 20 + Math.min(12, -alt * .4), under: true };
   }
-  get sun() { return this.at(this.sky.ha, this.dec); }
+  get sun() { const p = this.at(this.sky.ha, this.dec); return this.sunAt ? { ...p, ...this.sunAt, under: false } : p; }
   get moon() { if (this.moonHold && !this.moonAt) return this.moonHold; const m = this.real.moon, p = this.at(m.ha + (this.sky.ha - this.real.ha), m.dec); return this.moonAt ? { ...p, ...this.moonAt, under: false } : p; }
+  get realSeason() { return seasonOf(this.real.lam); }
   get season() { return seasonOf(this.sky.lam); }
   get level() { return clamp(Math.round((2 - this.sun.alt) / 3.2), 0, 3); } // 0 昼 … 3 夜
   /** 日を動かしているときの、日付と時刻 */
@@ -115,6 +116,7 @@ export class World {
       }
       s.ha = r * this.h0(this.dec) * .999;
     } else { const h0 = this.h0(this.dec), u = clamp((W * .91 - p.x) / (W * .82), .02, .98); s.ha = wrap(h0 + u * (360 - 2 * h0)); }
+    this.sunAt = up ? { x: clamp(p.x, 20, W - 20), y: clamp(p.y, this.inset.top + 10, this.floor - 12) } : null; // 手に持っているあいだは、指の先にある
     const now = this.sun; if (now.alt > 36) this.on('sun:high'); if (now.alt < -7) this.on('sun:down'); if (this.season !== was) this.newSeason = this.season;
     this.on('sky');
   }
@@ -127,18 +129,18 @@ export class World {
     if (p.y > this.floor && sun.under && near(sun, 60)) q.sun = true;
     else if ((q.b = this.hit(p))) { if (q.b.ch === '猫') { q.cat = q.b; q.b = null; } else { this.lift(q.b, true); q.ox = q.b.position.x - p.x; q.oy = q.b.position.y - p.y; if (q.b.ttl) q.b.ttl = this.t + 14; } }
     else if (near(sun, 54)) q.sun = true; else if (!moon.under && near(moon, 44)) q.moon = true;
-    else if (Math.abs(p.x - this.cloud.x) < this.U * .85 && Math.abs(p.y - this.cloud.y) < this.U * .6) { q.cloud = true; this.cloud.rub = 0; } else q.wind = true;
+    else if (Math.abs(p.x - this.cloud.x) < this.U * .85 && Math.abs(p.y - this.cloud.y) < this.U * .6) q.cloud = true; else q.wind = true;
     if (q.sun) { this.sky.held = true; this.sky.back = 0; this.sound.fx('sun'); this.on('sun:grab'); }
-    this.ptr.set(e.pointerId, q);
+    this.ptr.set(e.pointerId, q); this.touched = this.t;
   }
   move(e) {
     const q = this.ptr.get(e.pointerId); if (!q) return; const p = this.pos(e), dx = p.x - q.x, dy = p.y - q.y; q.vx = lerp(q.vx, dx, .5); q.vy = lerp(q.vy, dy, .5); q.path += Math.hypot(dx, dy); q.x = p.x; q.y = p.y;
-    if (q.cloud) { const k = this.cloud; k.x = clamp(p.x, 30, this.W - 30); k.y = clamp(p.y, this.inset.top - 10, this.floor - 90); if (dx && Math.sign(dx) !== k.dir) { k.dir = Math.sign(dx); k.rub += 60; } k.rub += Math.abs(dx); if (k.rub > 620 && this.fx.rain <= 0) { k.rub = 0; this.rain(5); } }
+    if (q.cloud) { const k = this.cloud; k.x = clamp(p.x, 30, this.W - 30); k.y = clamp(p.y, this.inset.top - 10, this.floor - 90); if (dx && Math.sign(dx) !== k.dir) { k.dir = Math.sign(dx); k.rub += 60; } const r0 = k.rub; k.rub += Math.abs(dx); if (r0 < 210 && k.rub >= 210 && this.fx.rain <= 0) this.put({ k: 'text', x: clamp(k.x, 50, this.W - 50), y: k.y + 44, vy: .4, s: 'ポツ…', size: 17, d: .012 }); if (k.rub > 440 && this.fx.rain <= 0) { k.rub = 0; this.rain(5); } }
     if (q.cat && Math.hypot(q.cat.position.x - p.x, q.cat.position.y - p.y) < q.cat.em) this.pet(Math.hypot(dx, dy));
     if (q.wind && q.path > 70 && Math.abs(q.vx) > 7) { this.wind(q.vx, p.y); }
   }
   up(e) {
-    const q = this.ptr.get(e.pointerId); if (!q) return; this.ptr.delete(e.pointerId); const tap = q.path < 9 && this.t - q.t0 < .4;
+    const q = this.ptr.get(e.pointerId); if (!q) return; this.ptr.delete(e.pointerId); this.touched = this.t; const tap = q.path < 9 && this.t - q.t0 < .4;
     if (q.sun) { this.sky.held = false; this.sky.back = this.t + 3; }
     if (q.moon) this.moonBack = true;
     if (q.cat && tap) this.on('cat');
@@ -192,8 +194,9 @@ export class World {
     const s = this.sky; if (this.t - this.nowAt > 20) this.now();
     if (s.back && this.t > s.back) { const a = wrap(this.real.ha - s.ha), l = wrap(this.real.lam - s.lam); s.ha = wrap(s.ha + a * .06); s.lam = mod(s.lam + l * .06, 360); if (Math.abs(a) + Math.abs(l) < .6) { s.back = 0; this.moonHold = null; this.now(true); this.on('present'); } this.on('sky'); }
     if (this.newSeason) { const n = this.newSeason; this.newSeason = ''; this.on('season', n); if (!this.find(n)) { this.add(n, clamp(sun.x, 40, W - 40), sun.y + 40, { pop: true, v: { x: rnd(-2, 2), y: 0 } }); this.sound.fx('gold'); } }
+    if (this.sunAt && !s.held) { const m = this.at(s.ha, this.dec); if (m.under) this.sunAt = null; else { this.sunAt.x = lerp(this.sunAt.x, m.x, .08); this.sunAt.y = lerp(this.sunAt.y, m.y, .08); if (Math.hypot(this.sunAt.x - m.x, this.sunAt.y - m.y) < 2) this.sunAt = null; } }
     if (this.moonBack && this.moonAt) { const m = this.at(this.real.moon.ha + s.ha - this.real.ha, this.real.moon.dec); this.moonAt.x = lerp(this.moonAt.x, m.x, .08); this.moonAt.y = lerp(this.moonAt.y, m.y, .08); if (Math.hypot(this.moonAt.x - m.x, this.moonAt.y - m.y) < 2) this.moonAt = null, this.moonBack = false; }
-    const k = this.cloud; if (![...this.ptr.values()].some(q => q.cloud)) { k.x += k.vx; k.vx += (.12 - k.vx) * .01; const m = this.U; if (k.x > W + m && F.clear <= 0) k.x = -m; k.x = Math.min(k.x, W + m * 2); if (k.x < -m * 1.5) k.x = W + m; }
+    const k = this.cloud; if (![...this.ptr.values()].some(q => q.cloud)) { k.x += k.vx; k.vx += (.12 - k.vx) * .01; k.rub = Math.max(0, k.rub - .5); const m = this.U; if (k.x > W + m && F.clear <= 0) k.x = -m; k.x = Math.min(k.x, W + m * 2); if (k.x < -m * 1.5) k.x = W + m; if (this.step1?.kind === 'rub') { F.clear = 0; k.x += (W / 2 - k.x) * .06; k.vx *= .9; } } // 雲を使う番なら、画面の中で待つ
     // 指で持っているもの
     for (const q of this.ptr.values()) {
       if (q.sun) { this.dragSun(q); this.touch({ sky: true, ch: '日', position: this.sun, em: 80 }, q); }
@@ -245,7 +248,7 @@ export class World {
   stop() { this.run = false; }
   loop(ts) {
     if (!this.run) return; requestAnimationFrame(this.loop); const gap = ts - this.last, still = this.speed < .3 && !this.parts.length && !this.ptr.size && !this.sky.back && Object.values(this.fx).every(v => v <= 0);
-    if (gap < (still ? 48 : 12)) return; this.last = ts; let n = Math.min(4, Math.max(1, Math.round(gap / 16.67))); while (n--) this.step(); const t0 = performance.now(); this.draw(); this.cost = lerp(this.cost || 8, performance.now() - t0, .05); this.late = lerp(this.late || 16, still ? 16 : Math.min(80, gap), .03);
+    if (gap < (still ? (this.demo ? 30 : 48) : 12)) return; this.last = ts; let n = Math.min(4, Math.max(1, Math.round(gap / 16.67))); while (n--) this.step(); const t0 = performance.now(); this.draw(); this.cost = lerp(this.cost || 8, performance.now() - t0, .05); this.late = lerp(this.late || 16, still ? 16 : Math.min(80, gap), .03);
     if ((this.cost > 20 || this.late > 38) && this.dpr > 1 && ts - (this.cutAt || 0) > 4000) { this.cutAt = ts; this.cap = Math.max(1, this.dpr * .75); this.cost = 8; this.late = 16; this.resize(); } // 重い端末では、描く細かさを落とす
   }
   skyColors(alt) { let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] < alt) i++; const a = SKY[i], b = SKY[i + 1], k = clamp((alt - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3].map(n => mix(a[n], b[n], k)); }
@@ -285,7 +288,7 @@ export class World {
     });
   }
   landLayer(low, g, y0) { // 遠くの山なみも、足もとの土も、字でできている
-    const { W, H, floor: f } = this; return this.layer('land', [low, g, this.season, this.level, W, H, f, this.dpr].join(), H - y0, c => {
+    const { W, H, floor: f } = this; return this.layer('land', [low, g, this.season, this.level, W, H, f, this.hill, this.dpr].join(), H - y0, c => {
       c.translate(0, -y0); const w = Math.max(W, 520), a = mix(low, this.shade('#6b7fc0'), .42), b = mix(low, this.shade(LEAF[this.season]), .6), h = this.hill;
       for (const [x, k, col] of [[.2, .85, a], [.62, 1.1, a], [.98, .8, a], [.02, .56, b], [.42, .5, b], [.8, .62, b]]) this.glyph('山', W / 2 + (x - .5) * w, f - h * k * .36, h * k, col, 1.45, 1);
       c.fillStyle = g; c.fillRect(0, f, W, H - f); c.font = `64px ${FONT}`; c.fillStyle = mix(g, '#1c2040', .1); c.textBaseline = 'top'; for (let x = -10; x < W; x += 62) { c.fillText('土', x, f + 7); c.fillText('土', x - 31, f + 74); } c.fillStyle = mix(g, '#ffffff', .4); c.fillRect(0, f, W, 4);
@@ -306,7 +309,20 @@ export class World {
     for (const b of this.blocks) if (!b.held) this.paint(b, lamp); for (const b of this.blocks) if (b.held) this.paint(b, lamp);
     if (this.sea) { const s = this.sea; for (const [o, col, al] of [[0, F.bath ? '#7fd6d0' : '#1f7fe0', .42], [12, F.bath ? '#4fbdb8' : '#125fc4', .4]]) { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); c.moveTo(-20, H); for (let x = -20; x <= W + 20; x += 14) c.lineTo(x, s + o + Math.sin(x * .03 + this.t * 2.2 + o) * 7); c.lineTo(W + 20, H); c.fill(); } c.globalAlpha = 1; if (F.bath && Math.random() < .25) this.put({ k: 'steam', x: rnd(0, W), y: s, vy: -rnd(.5, 1.3), r: rnd(8, 18), d: .01 }); }
     for (const p of this.parts) this.part(p); if (this.cut?.t > this.t) { c.fillStyle = '#ffffff'; const q = (this.cut.t - this.t) / .4; c.beginPath(); c.moveTo(-20, this.cut.y - 40); c.lineTo(W + 20, this.cut.y - 90); c.lineTo(W + 20, this.cut.y - 90 + 14 * q); c.fill(); }
-    if (F.freeze > 0) { c.fillStyle = 'rgba(80,110,190,.28)'; c.fillRect(0, 0, W, H); } if (F.flash > 0) { c.fillStyle = `rgba(255,255,255,${F.flash * .7})`; c.fillRect(0, 0, W, H); }
+    this.drawDemo(); if (F.freeze > 0) { c.fillStyle = 'rgba(80,110,190,.28)'; c.fillRect(0, 0, W, H); } if (F.flash > 0) { c.fillStyle = `rgba(255,255,255,${F.flash * .7})`; c.fillRect(0, 0, W, H); }
+  }
+  /** やることを、指の動きで見せる。step は guide.js が返す一手 */
+  drawDemo() {
+    const s = this.step1, sun = this.sun, f = this.floor, top = this.inset.top; this.demo = false; if (!s || this.ptr.size || this.t - this.touched < 1.4 || this.fx.spin > 0 || this.sky.back) return;
+    const spot = (c, not) => { const b = this.blocks.find(b => b.ch === c && b !== not); return b ? { x: b.position.x, y: b.position.y, b } : c === '日' ? sun : c === '月' && !this.moon.under ? this.moon : null; }, D = s.kind === 'rub' || s.kind === 'pet' ? 2.4 : 2.8, k = ((this.t - this.touched) % D) / D, go = clamp((k - .18) / .5, 0, 1), e = go * go * (3 - 2 * go); let a, b, g = '';
+    if (s.kind === 'join') { a = spot(s.a); b = a && spot(s.b, a.b); g = s.a; } else if (s.kind === 'split') a = b = spot(s.a); else if (s.kind === 'lift') { a = sun; b = { x: this.W / 2, y: top + 46 }; g = '日'; } else if (s.kind === 'down') { a = sun; b = { x: sun.x > this.W / 2 ? sun.x + 20 : sun.x - 20, y: f + 26 }; g = '日'; }
+    else if (s.kind === 'down2') { a = { x: this.W / 2, y: top + 46 }; b = { x: this.W / 2, y: f - 60 }; g = '日'; } else if (s.kind === 'swipe') { a = { x: this.W * .2, y: (top + f) / 2 }; b = { x: this.W * .8, y: a.y }; } else if (s.kind === 'throw') { const t = this.blocks.find(b => b.ch !== '猫' && !b.ttl); a = t && spot(t.ch); b = a && { x: a.x, y: top - 60 }; g = t?.ch; }
+    else if (s.kind === 'rub') a = b = this.cloud; else if (s.kind === 'pet') a = b = spot('猫'); if (!a || !b) return; this.demo = true;
+    const c = this.c, wag = s.kind === 'rub' ? 46 : s.kind === 'pet' ? 20 : 0, x = lerp(a.x, b.x, e) + (wag && Math.sin(k * TAU * 3) * wag), y = lerp(a.y, b.y, e), tap = s.kind === 'split' && ((k > .3 && k < .38) || (k > .46 && k < .54)), al = Math.min(1, k * 9, (1 - k) * 6);
+    c.save(); if (a !== b) { c.globalAlpha = al * .9; c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([1, 13]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]); c.lineWidth = 4; c.beginPath(); c.arc(b.x, b.y, this.U * .62, 0, TAU); c.stroke(); }
+    if (g && go > 0) { c.globalAlpha = al * .5; if (g === '日') this.disc(x, y, 31, '#ffb400'); this.glyph(g, x, y, g === '日' ? 37 : this.sizeOf(g) * .9, '#ffffff'); }
+    if (tap || (k > .08 && k < .18)) { c.globalAlpha = al; c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y + 10, 40, 0, TAU); c.stroke(); }
+    const r = tap ? 19 : 23; c.globalAlpha = al; this.disc(x + 12, y + 20, r + 4, '#1b2040'); this.disc(x + 12, y + 20, r, '#ffffff'); this.glyph('指', x + 12, y + 20, r * 1.25, '#1b2040'); c.restore();
   }
   part(p) {
     const c = this.c; c.globalAlpha = clamp(p.life * 2.4, 0, 1); c.fillStyle = p.col || '#ffffff';

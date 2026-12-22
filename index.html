@@ -17,81 +17,82 @@
 </head>
 <body>
 <main id="app">
-  <canvas id="world" aria-label="漢字でできた世界。字をつかんで、別の字にぶつけると、新しい字になります。台帳からも同じことができます。" role="img"></canvas>
+  <canvas id="world" aria-label="漢字でできた世界。字をつかんで、別の字にぶつけると、新しい字になります。図鑑からも同じことができます。" role="img"></canvas>
 
   <header id="top">
     <div id="led" role="status" aria-live="polite"><p id="led-sky"></p><p id="led-msg"></p></div>
-    <button id="strip" type="button"><b id="strip-from"></b><span id="strip-text"></span></button>
-    <div id="plate" hidden><strong id="plate-eq"></strong><p id="plate-say"></p></div>
+    <button id="strip" type="button"><span id="strip-from"></span><b>やること</b><strong id="strip-do"></strong></button>
+    <div id="plate" hidden><strong id="plate-eq"></strong><span id="plate-read"></span><p id="plate-say"></p></div>
   </header>
 
   <nav id="tabs" aria-label="仕事">
-    <button type="button" data-open="wish"><b>願</b><span>要望</span></button>
+    <button type="button" data-open="wish"><b>願</b><span>お願い</span></button>
     <button type="button" data-open="photo"><b>写</b><span>写真</span></button>
     <button type="button" data-open="yoshi" id="b-yoshi"><i></i><b>ヨシ！</b></button>
-    <button type="button" data-open="book"><b>帳</b><span>台帳</span></button>
-    <button type="button" data-open="office"><b>局</b><span>事務所</span></button>
+    <button type="button" data-open="book"><b>帳</b><span>図鑑</span></button>
+    <button type="button" data-open="office"><b>設</b><span>設定</span></button>
   </nav>
 </main>
 
 <dialog id="d-yoshi" class="sheet" aria-labelledby="h-yoshi">
-  <header><h2 id="h-yoshi">いま、見えるものは？</h2><button type="button" class="x">閉じる</button></header>
-  <p class="lead">本物が見えているものを、ひとつ選びます。指差して確認すると、世界に降ってきます。</p>
+  <header><h2 id="h-yoshi">なにを見つけた？</h2><button type="button" class="x">閉じる</button></header>
+  <p class="lead">いま、あなたのまわりに本当にある物を1つ選ぶと、その字が降ってきます。カメラは使いません。目で見て探してください。</p>
   <div id="mats"></div>
 </dialog>
 
 <dialog id="d-wish" class="sheet" aria-labelledby="h-wish">
-  <header><h2 id="h-wish">要望</h2><button type="button" class="x">閉じる</button></header>
+  <header><h2 id="h-wish">お願い</h2><button type="button" class="x">閉じる</button></header>
   <div id="wishes"></div>
 </dialog>
 
 <dialog id="d-photo" class="sheet" aria-labelledby="h-photo">
   <header><h2 id="h-photo">工事写真</h2><button type="button" class="x">閉じる</button></header>
-  <p class="lead">いい景色を見つけたら、黒板を入れて一枚。あなたの施工として記録に残ります。</p>
+  <p class="lead">写真に、工事現場の黒板を入れます。夕焼けやごはんを撮ると、「神（代行）がつくったもの」の記録になります。</p>
   <canvas id="photo" width="1080" height="1350" role="img" aria-label="黒板つきの工事写真"></canvas>
   <div class="row">
-    <label class="btn" for="p-file">現実の写真を使う<input id="p-file" type="file" accept="image/*"></label>
-    <button type="button" class="btn alt" id="p-world">世界を撮る</button>
+    <label class="btn" for="p-file">写真を選ぶ<input id="p-file" type="file" accept="image/*"></label>
+    <button type="button" class="btn alt" id="p-world">この世界を撮る</button>
   </div>
-  <label for="p-kind">工種（なにをつくったか）</label>
+  <label for="p-kind">なにの写真ですか（黒板の「工種」に入ります）</label>
   <input id="p-kind" type="text" maxlength="12" autocomplete="off" value="世界">
   <div class="chips" id="p-kinds"></div>
-  <p class="lab">状況</p>
+  <p class="lab">できばえは？（黒板の「状況」に入ります）</p>
   <div class="chips" id="p-states"></div>
   <p class="note" id="p-note"></p>
   <div class="row"><button type="button" class="btn" id="p-save">画像を保存する</button><button type="button" class="btn alt" id="p-share">送る</button></div>
 </dialog>
 
 <dialog id="d-book" class="sheet" aria-labelledby="h-book">
-  <header><h2 id="h-book">台帳</h2><button type="button" class="x">閉じる</button></header>
+  <header><h2 id="h-book">図鑑</h2><button type="button" class="x">閉じる</button></header>
   <div id="goal"></div>
   <div id="detail" aria-live="polite"></div>
   <div id="made"></div>
-  <h3>世界にある字を、ここからぶつける</h3>
-  <p class="lead">ふたつ選ぶと、ぶつかります。</p>
+  <h3>ここからでも、重ねられます</h3>
+  <p class="lead">いま世界にある字です。2つ押すと、重なります。</p>
   <div class="tiles" id="here"></div>
-  <h3>奇跡でしか降ってこない字</h3>
+  <h3>「奇跡」のお礼でもらえる字</h3>
   <div class="tiles" id="golds"></div>
 </dialog>
 
 <dialog id="d-office" class="sheet" aria-labelledby="h-office">
-  <header><h2 id="h-office">事務所</h2><button type="button" class="x">閉じる</button></header>
+  <header><h2 id="h-office">設定</h2><button type="button" class="x">閉じる</button></header>
   <dl id="stats"></dl>
-  <label for="o-place">担当地域（空の計算に使います）</label>
+  <label for="o-place">住んでいる地域（空の太陽と月を、合わせます）</label>
   <select id="o-place"></select>
   <label class="sw"><input type="checkbox" id="o-sound"><span>音を出す</span></label>
   <label class="sw"><input type="checkbox" id="o-voice"><span>「ヨシ！」を声で言う</span></label>
   <label class="sw" id="o-tilt-row"><input type="checkbox" id="o-tilt"><span>スマホを傾けると、重力も傾く</span></label>
-  <h3>困ったときの手引き</h3>
+  <h3>操作のしかた</h3>
   <ul class="how">
-    <li><b>ぶつける</b>字をつかんで、別の字に重ねます。合う相手は、そわそわします。</li>
-    <li><b>割る</b>できた字を、二回つづけてたたきます。</li>
-    <li><b>返す</b>いらない字は、画面の上へ放り投げます。</li>
-    <li><b>日を動かす</b>横で時刻、高さで季節。上下に一往復で一年です。</li>
-    <li><b>風と雨</b>空を払うと風。雲を左右にこすると雨。</li>
+    <li><b>くっつける</b>字をつかんで、別の字に重ねます。くっつく相手は、ふるえます。</li>
+    <li><b>割る</b>できた字を、2回つづけてたたきます。</li>
+    <li><b>消す</b>いらない字を、画面の上へ放り投げます。</li>
+    <li><b>空を動かす</b>「日」をつかんで横に動かすと時刻、上下で季節が変わります。地面に入れると夜です。</li>
+    <li><b>風と雨</b>なにもない空を指で払うと風。「雲」をつかんで左右に振ると雨です。</li>
+    <li><b>字を増やす</b>「ヨシ！」を押して、まわりにある物を選びます。</li>
   </ul>
-  <h3>人事</h3>
-  <div class="row"><button type="button" class="btn alt" id="o-tidy">世界を片づける</button><button type="button" class="btn red" id="o-quit">辞職する</button></div>
+  <h3>やり直し</h3>
+  <div class="row"><button type="button" class="btn alt" id="o-tidy">いまある字を片づける</button><button type="button" class="btn red" id="o-quit">最初からやり直す</button></div>
   <p class="note" id="o-ask" hidden></p>
   <p class="note">記録は、この端末と、あなただけの保管場所にあります。写真は送信されません。書体は Dela Gothic One と Zen Maru Gothic、物理演算は Matter.js です。</p>
 </dialog>
@@ -101,7 +102,7 @@
   <p id="pt-lead"></p>
   <button type="button" id="pt-go" aria-describedby="pt-lead pt-hint"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle id="pt-ring" cx="100" cy="100" r="92" pathLength="100"/></svg><strong id="pt-what"></strong></button>
   <p id="pt-hint"></p>
-  <p id="pt-do">押しつづけて、確認</p>
+  <p id="pt-do">見つけたら、上の丸を指で押しつづける</p>
   <div id="pt-yoshi" aria-hidden="true"><span>ヨ</span><span>シ</span><span>！</span></div>
 </div>
 
@@ -118,13 +119,13 @@
       <p>あなた 殿</p>
       <p class="big">神（代行）を命ずる</p>
       <p>期間は、神さまが<br>休みから戻るまで。</p>
-      <p>業務は、天国の施工。</p>
+      <p>仕事は、「天国」を<br>つくること。</p>
       <p id="od-date"></p>
       <p class="sign">天界 人事部<em>天</em></p>
     </div>
-    <label for="od-place">担当地域</label>
+    <label for="od-place">住んでいる地域（空の太陽と月を、合わせます）</label>
     <select id="od-place"></select>
-    <button type="button" class="btn" id="od-ok">拝命する</button>
+    <button type="button" class="btn" id="od-ok">はじめる</button>
   </div>
 </div>
 

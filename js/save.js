@@ -1,6 +1,6 @@
 // 記録。この端末と、アーティファクトとして開いたときは本人だけの保管場所の両方に置く。
 const KEY = 'kamisama-daiko-v1';
-export const fresh = () => ({ v: 1, reset: 0, start: 0, place: '東京', sound: true, voice: true, tilt: false, made: {}, seen: {}, miracles: {}, wishes: {}, checks: {}, ends: {}, nowWish: '', nextMiracle: 0, stars: 0, years: 0, world: null, at: 0 });
+export const fresh = () => ({ v: 1, reset: 0, start: 0, place: '東京', sound: true, voice: true, tilt: false, made: {}, seen: {}, miracles: {}, wishes: {}, checks: {}, ends: {}, nowWish: '', guide: '', split: 0, nextMiracle: 0, stars: 0, years: 0, world: null, at: 0 });
 
 const early = (a, b) => { const o = { ...a }; for (const k in b) o[k] = k in o ? Math.min(o[k], b[k]) : b[k]; return o; };
 const most = (a, b) => { const o = { ...a }; for (const k in b) o[k] = Math.max(o[k] || 0, b[k]); return o; };

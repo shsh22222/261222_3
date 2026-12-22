@@ -1,19 +1,35 @@
 {
-  "name": "神さま代行",
-  "short_name": "神さま代行",
-  "description": "神さまが7日目の休みから戻りません。代行をお願いします。漢字をぶつけて、天国を完成させる遊び。",
+  "name": "天国ひろい",
+  "short_name": "天国ひろい",
+  "description": "紙の指示を、現実でやる。写真から字をくり抜いて、天国をつくる。",
   "lang": "ja",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1c98e6",
-  "theme_color": "#14204f",
-  "categories": ["games", "entertainment"],
+  "background_color": "#c39a68",
+  "theme_color": "#c39a68",
+  "categories": [
+    "lifestyle",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

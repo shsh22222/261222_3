@@ -1,16 +1,18 @@
-// 天体計算・字の表・記録の確認。天体の期待値は、天文ライブラリ ephem で別に求めたもの（日本時間）。
+// 天体計算・字の表・指示・記録の確認。天体の期待値は、天文ライブラリ ephem で別に求めたもの（日本時間）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sunTimes, nextMoon, sunLongitude, moonPosition, sekkiOf } from '../js/sky.js';
 import { placeOf, PLACES } from '../js/places.js';
-import { RECIPES, EXTRA, FINAL, MATERIALS, WISHES, MIRACLES, GOLD, combine, recipeOf, hintOf, yomi } from '../js/data.js';
-import { nextStep } from '../js/guide.js';
-import { GLYPHS } from '../js/glyphs.js';
-import { merge, clean, fresh } from '../js/save.js';
+import { PARTS, RECIPES, FINAL, combine, recipeOf, leavesOf, needsFind, boxesOf } from '../js/data.js';
+import { ORDERS, KINDS, MOODS, orderOf, fits, pick } from '../js/orders.js';
+import { nextStep, missing, suggest } from '../js/next.js';
+import { hull, outline, compose, shape, leafIds } from '../js/piece.js';
+import { facts } from '../js/label.js';
+import { merge, clean, fresh } from '../js/store.js';
 
 const jst = s => new Date(s + '+09:00');
 const near = (d, s, min) => assert.ok(Math.abs(d - jst(s)) <= min * 60000, `${d.toISOString()} と ${s} が離れすぎ`);
-const base = [...MATERIALS.flatMap(g => g[1].map(m => m[0])).filter(k => k !== '猫'), ...'日月春夏秋冬ヨシネ'];
+const seq = (a = 7) => () => (a = (a * 16807) % 2147483647) / 2147483647; // 毎回同じ並びの乱数
 
 test('日の出・日の入りは2分以内で合う', () => {
   for (const [p, day, rise, set] of [['東京', '2026-12-22', '06:47', '16:31'], ['東京', '2026-06-21', '04:25', '19:00'], ['北海道', '2026-12-22', '07:03', '16:02'], ['沖縄', '2026-06-21', '05:37', '19:24']]) {
@@ -23,53 +25,45 @@ test('月と節気', () => {
   assert.ok(Math.abs(moonPosition(jst('2026-12-24T10:28'), placeOf('東京')).elongation - 180) < 1);
   assert.equal(sekkiOf(sunLongitude(jst('2026-12-22T12:00'))), '冬至'); assert.equal(sekkiOf(sunLongitude(jst('2026-06-22T12:00'))), '夏至'); assert.equal(sekkiOf(sunLongitude(jst('2027-02-05T12:00'))), '立春');
 });
-test('字の表：重なりがなく、組み合わせと結果が一対一', () => {
-  assert.equal(new Set(RECIPES.map(r => r.k)).size, RECIPES.length); const seen = new Set();
-  for (const r of [...RECIPES, ...EXTRA, FINAL]) { const k = [r.a, r.b].sort().join(''); assert.ok(!seen.has(k), k); seen.add(k); assert.equal(combine(r.a, r.b), r); assert.equal(combine(r.b, r.a), r); assert.ok(r.fx && (r.say || r === FINAL), r.k); }
-  assert.equal(combine('シ', '毎').k, '海'); assert.equal(combine('木', '猫'), null);
-});
-test('どの字も、手に入る材料だけで必ずつくれる', () => {
-  const have = new Set(base); for (let i = 0; i < 6; i++) for (const r of RECIPES) if (have.has(r.a) && have.has(r.b)) have.add(r.k);
-  assert.deepEqual(RECIPES.filter(r => !have.has(r.k)).map(r => r.k), []); assert.ok(have.has('天') && have.has('国'));
-  for (const k of base) assert.ok(hintOf(k), `${k} の見つけ方がない`);
-});
-test('使う字には、すべて形がある', () => {
-  for (const k of [...base, ...GOLD, ...'猫雲！', ...RECIPES.map(r => r.k)]) { const g = GLYPHS[k]; assert.ok(g && g.h.length >= 8 && g.h.every(Number.isFinite), k); }
-});
-test('要望はすべてかなえられる', () => {
-  const events = ['yoshi', 'pet', 'rain', 'wind', 'heaven', 'sun:high', 'sun:down', 'season:夏'];
-  for (const w of WISHES) { assert.ok((w.how || w.need.startsWith('make:')) && w.thanks, w.id); if (w.need.startsWith('make:')) assert.ok(recipeOf(w.need.slice(5)), w.need); else assert.ok(events.includes(w.need), w.need); }
-  for (const l of [WISHES, MIRACLES]) assert.equal(new Set(l.map(x => x.id)).size, l.length);
-});
-test('記録：二台ぶんを合わせても減らず、やり直しは新しいほうを取る', () => {
-  const a = { ...fresh(), at: 5, start: 10, made: { 林: 3 }, seen: { 木: 2 }, place: '東京' }, b = { ...fresh(), at: 9, start: 4, made: { 林: 1, 森: 8 }, seen: { 木: 1, 水: 4 }, place: '沖縄' }, m = merge(a, b);
-  assert.deepEqual([m.made, m.seen, m.start, m.place], [{ 林: 1, 森: 8 }, { 木: 2, 水: 4 }, 4, '沖縄']); assert.deepEqual(merge(b, a).made, m.made);
-  assert.deepEqual(merge(b, { ...fresh(), reset: 99, at: 1 }).made, {}); assert.equal(merge(a, null), a); assert.equal(merge(fresh(), fresh()).start, 0);
-});
-test('記録：形のおかしなものは受け取らない', () => {
-  assert.equal(clean(null), null); assert.equal(clean({ v: 2 }), null);
-  const c = clean({ v: 1, made: { 林: 'x', 森: 5 }, world: [['木', .5, 1, 0], ['木', NaN, 1, 0], 'x', [1, 2, 3, 4]], place: 7, extra: 1 });
-  assert.deepEqual([c.made, c.world, c.place, 'extra' in c], [{ 森: 5 }, [['木', .5, 1, 0]], '東京', false]);
-});
 
-test('案内どおりに進めると、どの字も、天国も完成する', () => {
-  const START = ['人', '木', '木', '鳥', '口', '猫'], parts = k => { const r = recipeOf(k); return r ? [r.a, r.b] : []; };
-  for (const teach of [false, true]) for (const night of [false, true]) for (const goal of [...RECIPES.map(r => r.k), '天国']) {
-    const have = [...START]; let split = teach, moon = night, sun = !night, n = 0, done = false; const take = k => { const i = have.indexOf(k); if (i >= 0) have.splice(i, 1); };
-    while (!done && n++ < 60) {
-      const s = nextStep(goal, { count: c => have.filter(x => x === c).length, sunUp: sun, moonUp: moon, boxes: have.map(k => ({ k, parts: parts(k) })).filter(b => b.parts.length), teachSplit: split });
-      assert.ok(s && s.text, `${goal}: ${have.join('')} で案内が出ない`); assert.doesNotMatch(s.text, /undefined|null/, goal);
-      if (s.kind === 'join') { assert.equal(combine(s.a, s.b)?.k, s.make, `${goal}: ${s.a}+${s.b}`); take(s.a); take(s.b); have.push(s.make); done = s.make === goal; }
-      else if (s.kind === 'split') { assert.ok(have.includes(s.a)); take(s.a); have.push(...parts(s.a)); split = false; }
-      else if (s.kind === 'down') { moon = true; sun = false; } else if (s.kind === 'rub') have.push('雨'); else if (s.kind === 'pet') have.push('ネ');
-      else if (s.kind === 'lift' || s.kind === 'down2') have.push([...'春夏秋冬'].find(c => s.text.includes(`「${c}」が`)));
-      else if (s.kind === 'yoshi') { have.push(s.need || 'ヨ'); if (s.need) assert.ok(s.hint, s.need); } else assert.fail(`${goal}: ${s.kind}`);
-    }
-    assert.ok(done, `${goal} が 60 手で終わらない`);
-  }
+test('字の表：重なりがなく、部品と並べかたがそろっている', () => {
+  const all = [...RECIPES, FINAL]; assert.equal(new Set(all.map(r => r.k)).size, all.length); assert.equal(new Set(all.map(r => [r.a, r.b].sort().join(''))).size, all.length);
+  for (const r of all) { assert.equal(combine(r.b, r.a), r); assert.ok(r.yomi, r.k); for (const p of leavesOf(r.k)) assert.ok(PARTS.has(p), `${r.k} の ${p}`); for (const [x, y, w, h] of boxesOf(r)) assert.ok(x >= 0 && y >= 0 && w > .1 && h > .1 && x + w <= 1.001 && y + h <= 1.001, r.k); }
+  for (const p of PARTS.values()) if (p.way === 'trace') for (const s of p.guide) { assert.ok(s.length > 1, p.k); for (const q of s) assert.ok(q.length === 2 && q.every(v => v >= 0 && v <= 1), p.k); }
 });
-test('読みがぜんぶある。画面に、分かりにくい業務用語を残さない', () => {
-  for (const r of RECIPES) assert.ok(yomi(r.k), `${r.k} の読みがない`);
-  const text = WISHES.map(w => w.how + w.text).join('') + MATERIALS.flatMap(g => g[1].map(m => m[1])).join('');
-  assert.doesNotMatch(text, /納品|検品|現物|拝命|竣工|台帳|要望/);
+test('次の一手どおりに進めると、どの字も、天国もできる', () => {
+  for (const goal of ['天国', ...RECIPES.map(r => r.k)]) { const have = []; let n = 0; while (!have.includes(goal)) { assert.ok(++n < 20, goal); const s = nextStep(goal, have); if (s.type === 'part') { assert.ok(missing(goal, have).includes(s.k)); have.push(s.k); } else { for (const k of [s.a, s.b]) have.splice(have.indexOf(k), 1); assert.equal(combine(s.a, s.b).k, s.k); have.push(s.k); } } assert.equal(n, leavesOf(goal).length * 2 - 1); }
+  assert.equal(needsFind(suggest({ made: {}, open: false, have: [], dusk: false })), false);
+});
+test('指示の表：欠けや重なりがなく、同じ形で書かれている', () => {
+  assert.equal(new Set(ORDERS.map(o => o.id)).size, ORDERS.length); assert.equal(new Set(ORDERS.map(o => o.text)).size, ORDERS.length); assert.ok(ORDERS.length > 120 && KINDS.length === 12);
+  for (const o of ORDERS) { assert.ok(PARTS.has(o.k), o.id); assert.ok([1, 3, 10, 30].includes(o.min), o.id); assert.ok(['家', '外', 'どこでも'].includes(o.where) && ['寝たまま', '座って', '動く'].includes(o.body), o.id); assert.ok(o.mood.length && o.mood.every(m => MOODS.includes(m)), o.id); assert.match(o.text, /(ください|撮ってください)。$/, o.id); assert.ok(['', '夜', '昼'].includes(o.when), o.id); if (!o.hunt) { assert.ok(o.shot, o.id); assert.match(o.how, /終わり|人に。|はったら/, o.id); assert.ok(o.how.length <= 60, `${o.id} ${o.how.length}`); } }
+});
+test('どの気分でも、天国に要る4つの字が取れる', () => {
+  for (const mood of MOODS) for (const k of leavesOf('天国')) assert.ok(ORDERS.some(o => o.k === k && !o.hunt && fits(o, { mood, sun: 'night' })), `${mood} ${k}`);
+});
+test('指示の出し方：条件を守り、分野を散らし、合わなかった物は出さない', () => {
+  const rnd = seq();
+  for (const mood of ['', ...MOODS]) for (const where of ['', '家', '外']) for (const min of [0, 1, 3]) for (const sun of ['day', 'night']) {
+    const ctx = { mood, where, min, sun, log: { p01: { bad: 1 } } }; let past = [], close = 0;
+    for (let i = 0; i < 25; i++) { const o = pick(ctx, { past, rnd }); if (!o) break; assert.ok(fits(o, ctx)); assert.notEqual(o.id, 'p01'); assert.notEqual(o.kind, '町の字'); assert.notEqual(o.id, past[0]); if (min) assert.ok(o.min <= min); if (mood === '時間がない') assert.ok(o.min <= 3); if (o.when === '夜') assert.equal(sun, 'night'); if (i === 0 && ORDERS.some(q => fits(q, ctx) && q.min === 1 && q.body !== '動く')) assert.equal(o.min, 1); if (orderOf(past[0])?.kind === o.kind) close++; past = [o.id, ...past]; }
+    if (!mood && !min) assert.ok(close === 0, `${where}${sun} 同じ分野が続いた`);
+  }
+  const past = ['s07']; assert.equal(pick({ sun: 'day' }, { past, skips: 4 }), null); for (let i = 0; i < 40; i++) { const o = pick({ sun: 'day' }, { past, skips: 3, rnd }); assert.ok(o.min === 1 && o.body !== '動く'); }
+  for (let i = 0; i < 40; i++) assert.ok('口玉'.includes(pick({ sun: 'day' }, { past, want: ['口', '玉'], rnd }).k));
+});
+test('部品の形と、重ねた字の並び', () => {
+  const l = (id, k, w, h, photo) => ({ id, k, name: `${k}の物`, at: 1, photo, box: [0, 0, w, h], cw: w, ch: h, bw: 10, strokes: PARTS.get(k).guide.map(s => s.flatMap(p => [15 + p[0] * (w - 30), 15 + p[1] * (h - 30)])) }), leaves = Object.fromEntries([l('1', '口', 100, 90, 'P1'), l('2', '玉', 200, 210, 'P1'), l('3', '二', 160, 60, 'P2'), l('4', '人', 90, 100, '')].map(x => [x.id, x]));
+  const n = { k: '天国', a: { k: '天', a: { id: '3' }, b: { id: '4' } }, b: { k: '国', a: { id: '1' }, b: { id: '2' } } }, c = compose(n, leaves); assert.equal(c.items.length, 4); assert.deepEqual(leafIds(n), ['3', '4', '1', '2']);
+  for (const i of c.items) assert.ok(i.x >= -.001 && i.y >= -.001 && i.x + i.w <= c.w + .001 && i.y + i.h <= c.h + .001, i.l.k); const [, , box, jewel] = c.items; assert.ok(jewel.x > box.x && jewel.y > box.y && jewel.x + jewel.w < box.x + box.w && jewel.y + jewel.h < box.y + box.h, '玉は口の中');
+  const s = shape(n, leaves); assert.ok(s.p.length >= 3 && s.p.length <= 12 && s.p.every(q => Math.abs(q[0]) <= .51 && Math.abs(q[1]) <= .51)); assert.ok(outline(leaves[1]).every(([x, y]) => x >= 0 && x <= 100 && y >= 0 && y <= 90)); assert.equal(hull([[0, 0], [2, 0], [2, 2], [0, 2], [1, 1]]).length, 4);
+  const f = Object.fromEntries(facts({ k: '天国', n, no: 2, at: Date.UTC(2026, 11, 22, 15, 30), place: '台所', also: ['口の物', '毛布'] }, leaves)); assert.equal(f['名称'], '天国（第2号）'); assert.equal(f['使った写真'], '2枚'); assert.equal(f['製造日'], '2026年12月23日'); assert.match(f['原材料名'], /^二の物、人の物、口の物、玉の物、（一部に毛布を含む）$/);
+});
+test('記録：二台ぶんを合わせても減らず、形のおかしなものは受け取らない', () => {
+  const a = { ...fresh(), at: 10, start: 5, heavens: [{ at: 1 }], made: { 林: { at: 2 } }, log: { p01: { bad: 1 } }, mood: 'ひま' }, b = { ...fresh(), at: 20, start: 8, heavens: [{ at: 3 }], made: { 国: { at: 4 } }, mood: '元気' }, m = merge(a, b);
+  assert.deepEqual(m.heavens.map(x => x.at), [1, 3]); assert.deepEqual(Object.keys(m.made).sort(), ['国', '林']); assert.equal(m.log.p01.bad, 1); assert.equal(m.start, 5); assert.equal(m.mood, '元気'); assert.equal(merge(null, a), a);
+  for (const x of [null, 1, 'x', [], {}, { v: 2 }]) assert.equal(clean(x), null); const c = clean({ v: 1, stage: 'x', made: [], mood: 3, start: 9, bad: 1 }); assert.deepEqual([c.stage, c.made, c.mood, c.start, c.bad], [[], {}, '', 9, undefined]); assert.deepEqual(clean(JSON.parse(JSON.stringify(m))), m);
+});
+test('オフライン用の一覧に、要るファイルが全部ある', async () => {
+  const { readFile, readdir } = await import('node:fs/promises'), u = f => new URL(`../${f}`, import.meta.url), sw = await readFile(u('sw.js'), 'utf8'), names = sw.match(/\[('app'.*?)\]/)[1].match(/\w+/g).sort(), js = (await readdir(u('js'))).map(f => f.replace('.js', '')).sort(); assert.deepEqual(names, js); for (const f of sw.match(/'[\w./-]+\.(css|json|js|woff2|png)'/g)) await readFile(u(f.slice(1, -1)));
 });

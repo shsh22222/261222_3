@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { sunTimes, nextMoon, sunLongitude, moonPosition, sekkiOf } from '../js/sky.js';
 import { placeOf, PLACES } from '../js/places.js';
 import { PARTS, RECIPES, FINAL, combine, recipeOf, leavesOf, needsFind, boxesOf } from '../js/data.js';
-import { ORDERS, KINDS, ABOUT, MOODS, orderOf, fits, pick, dress, bare, worldOf, dice, social } from '../js/orders.js';
+import { ORDERS, KINDS, ABOUT, MOODS, orderOf, fits, pick, dress, bare, worldOf, dice, social, choices, REACH } from '../js/orders.js';
 import { nextStep, joinable, missing, suggest } from '../js/next.js';
 import { hull, outline, compose, shape, leafIds } from '../js/piece.js';
 import { facts } from '../js/label.js';
@@ -37,7 +37,7 @@ test('次の一手どおりに進めると、どの字も、天国もできる',
   assert.equal(needsFind(suggest({ made: {}, open: false, have: [], dusk: false })), false);
 });
 test('指示の表：欠けや重なりがなく、同じ形で書かれている', () => {
-  assert.equal(new Set(ORDERS.map(o => o.id)).size, ORDERS.length); assert.equal(new Set(ORDERS.map(o => o.text)).size, ORDERS.length); assert.ok(ORDERS.length > 260 && KINDS.length === 18); assert.deepEqual([...new Set(ORDERS.map(o => o.kind))].sort(), Object.keys(ABOUT).sort());
+  assert.equal(new Set(ORDERS.map(o => o.id)).size, ORDERS.length); assert.equal(new Set(ORDERS.map(o => o.text)).size, ORDERS.length); assert.ok(ORDERS.length > 310 && KINDS.length === 18); assert.deepEqual([...new Set(ORDERS.map(o => o.kind))].sort(), Object.keys(ABOUT).sort());
   for (const o of ORDERS) { assert.ok(PARTS.has(o.k), o.id); assert.ok([1, 3, 10, 30].includes(o.min), o.id); assert.ok(['家', '外', 'どこでも'].includes(o.where) && ['寝たまま', '座って', '動く'].includes(o.body), o.id); assert.ok(o.mood.length && o.mood.every(m => MOODS.includes(m)), o.id); assert.match(o.text, /(ください|撮ってください)。$/, o.id); assert.ok(['', '夜', '昼'].includes(o.when), o.id); if (!o.hunt) { assert.ok(o.shot, o.id); assert.match(o.how, /終わり|人に。|はったら/, o.id); assert.ok(o.how.length <= 60, `${o.id} ${o.how.length}`); } }
 });
 test('さいころ：{ } が必ず埋まり、数は決めた幅に収まり、同じ目なら同じ文になる', () => {
@@ -47,9 +47,13 @@ test('さいころ：{ } が必ず埋まり、数は決めた幅に収まり、�
   }
   assert.equal(new Set(Array.from({ length: 60 }, () => dress(orderOf('k10'), rnd()).text)).size > 20, true); const v = dice(); assert.ok(v >= 0 && v < 1);
 });
+test('かわりに決めて：3つずつあり、短く、いまある指示だけに付いている。夜に送らない指示も実在する', async () => {
+  const { readFile } = await import('node:fs/promises'), src = await readFile(new URL('../js/orders.js', import.meta.url), 'utf8'), ids = src.match(/const EX = [^`]*`([^`]*)`/)[1].split('\n').map(l => l.split('|')[0]);
+  assert.ok(ids.length >= 40); assert.equal(new Set(ids).size, ids.length); for (const id of ids) { assert.ok(orderOf(id), id); assert.equal(choices(id).length, 3, id); for (const x of choices(id)) assert.ok(x.length > 0 && x.length <= 14, x); } assert.deepEqual(choices('p01'), []); for (const id of REACH) assert.ok(orderOf(id), id);
+});
 test('現在地：どの指示も「〜した世界」に言いかえられ、合わなかった分は数えない', async () => {
   for (const o of ORDERS) { const w = worldOf(bare(o)); assert.match(w, /(た|だ)世界$/, w); assert.ok(!/ください|[{}]/.test(w), w); }
-  const { gap, nameOfWorld } = await import('../js/route.js'); assert.equal(gap([{ id: 'p01', h: 'good' }, { id: 'p02', h: 'bad' }, { id: 'z', w: '迷いを、くじで終わらせた世界' }, { id: 'p03' }]), 3);
+  const { gap, nameOfWorld } = await import('../js/route.js'); assert.equal(gap([{ id: 'p01', h: 'good' }, { id: 'p02', h: 'bad' }, { id: 'z', w: '迷いを、くじで終わらせた世界' }, { id: 'p03' }]), 3); assert.match(nameOfWorld({ id: 'p01', f: 1 }), /失敗/);
   assert.equal(nameOfWorld({ id: 'z', w: '迷いを、くじで終わらせた世界' }), '迷いを、くじで終わらせた世界'); assert.match(nameOfWorld({ id: '消えた番号' }), /世界$/);
 });
 test('どの気分でも、天国に要る4つの字が取れる', () => {

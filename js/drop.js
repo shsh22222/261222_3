@@ -17,11 +17,11 @@ export function timer(min, sound, title = '') {
   });
 }
 /** slip: 紙に出す関数。finish(文): 終わったとき。quit: やめたとき */
-export function dropper({ slip, el, btn, sound, help, finish, quit }) {
+export function dropper({ slip, el, btn, sound, finish, quit }) {
   const big = (t, sub, on) => { const b = btn('', on, 'btn pick'); b.append(el('b', { textContent: t }), el('span', { textContent: sub })); return b; }, row = (...k) => el('div', { className: 'row' }, ...k), links = (...k) => el('div', { className: 'links' }, ...k), back = f => btn('もどる', f, 'link'), cut = t => (t.length > 26 ? `${t.slice(0, 25)}…` : t);
   const field = (label, max, rows) => { const i = el(rows ? 'textarea' : 'input', { maxLength: max, autocomplete: 'off', ...(rows ? { rows } : { type: 'text' }) }); return [i, el('label', { className: 'field' }, label ? el('span', { textContent: label }) : null, i)]; }, need = (b, ...f) => { const c = () => { b.disabled = f.some(i => !i.value.trim()); }; f.forEach(i => { i.oninput = c; }); c(); return b; };
   const keep = '書いた文は、保存も送信もしません。', care = '体の不調、暴力、お金の困りごとは、捨てずに、人に渡してください。';
-  function top() { slip({ a: 'なにを、', b: '捨てますか？', body: [el('div', { className: 'picks' }, big('迷い', 'どっちにするか、決められない', doubt), big('悩み', '同じ事を、ずっと考えてしまう', worry), big('ためらい', 'やるだけなのに、始められない', stall)), links(back(quit), help())] }); }
+  function top() { slip({ a: 'なにを、', b: '捨てますか？', body: [el('div', { className: 'picks' }, big('迷い', 'どっちにするか、決められない', doubt), big('悩み', '同じ事を、ずっと考えてしまう', worry), big('ためらい', 'やるだけなのに、始められない', stall)), links(back(quit))] }); }
   // 迷い：くじで決める。がっかりしたら、本音はもう片方
   function doubt() {
     const [a, fa] = field('片方', 20), [b, fb] = field('もう片方', 20), go = need(btn('くじで決める', () => draw(a.value.trim(), b.value.trim()), 'btn red wide'), a, b);
@@ -35,10 +35,10 @@ export function dropper({ slip, el, btn, sound, help, finish, quit }) {
   function fixed(t) { slip({ a: `「${cut(t)}」に`, b: 'してください。', how: '迷いは、ここで終わりです。もう、くらべなくて大丈夫です。', body: [row(btn('終わる', () => finish('迷いを、くじで終わらせた世界'), 'btn red'))] }); }
   // 悩み：自分で動かせるなら2分だけ。動かせないなら、シュレッダー
   function worry() {
-    const [w, f] = field('', 80, 3), go = need(btn('次へ', () => ask(w.value.trim()), 'btn red'), w); w.setAttribute('aria-label', '悩み'); slip({ a: 'いま、頭にある悩みを、', b: '1つ書いてください。', how: keep, body: [f, row(go), links(back(top), help())] }); w.focus();
+    const [w, f] = field('', 80, 3), go = need(btn('次へ', () => ask(w.value.trim()), 'btn red'), w); w.setAttribute('aria-label', '悩み'); slip({ a: 'いま、頭にある悩みを、', b: '1つ書いてください。', how: keep, body: [f, row(go), links(back(top))] }); w.focus();
   }
   const memo = t => el('p', { className: 'memo', textContent: t });
-  function ask(t) { slip({ a: 'それは、今日、', b: '自分の手で動かせますか？', body: [memo(t), row(btn('動かせない', () => bin(t)), btn('少し動かせる', () => two(t))), el('p', { className: 'note', textContent: care }), links(back(worry), help())] }); }
+  function ask(t) { slip({ a: 'それは、今日、', b: '自分の手で動かせますか？', body: [memo(t), row(btn('動かせない', () => bin(t)), btn('少し動かせる', () => two(t))), el('p', { className: 'note', textContent: care }), links(back(worry))] }); }
   function two(t) { slip({ a: 'それなら、2分だけ、', b: 'いまやってください。', how: '2分たったら、途中でも手を止めます。残りの時間は、考えなくて大丈夫です。', body: [memo(t), row(btn('2分はかる', async () => { await timer(2, sound, t); slip({ a: '今日の分は、', b: '終わりました。', how: '続きは、明日の自分に渡します。', body: [memo(t), row(btn('シュレッダーにかける', e => shred(e.currentTarget, '悩みを、2分だけ動かした世界'), 'btn red'))] }); }, 'btn red')), links(back(() => ask(t)))] }); }
   function bin(t) { slip({ a: 'それなら、今日のあなたの', b: '仕事ではありません。', how: '紙ごと、細かく切ります。', body: [memo(t), row(btn('シュレッダーにかける', e => shred(e.currentTarget, '悩みを、シュレッダーにかけた世界'), 'btn red')), links(back(() => ask(t)))] }); }
   async function shred(b, world) {
@@ -48,7 +48,7 @@ export function dropper({ slip, el, btn, sound, help, finish, quit }) {
   }
   // ためらい：5つ数えて、始める
   function stall() {
-    const [w, f] = field('', 30), go = need(btn('5つ数える', async () => { const t = w.value.trim(); if (await countdown(sound)) started(t); }, 'btn red'), w); w.setAttribute('aria-label', '始められないこと'); slip({ a: '始められないことを、', b: '1つ書いてください。', how: `例：皿を洗う、返事を書く、くつをはく。${keep}`, body: [f, row(go), links(back(top), help())] }); w.focus();
+    const [w, f] = field('', 30), go = need(btn('5つ数える', async () => { const t = w.value.trim(); if (await countdown(sound)) started(t); }, 'btn red'), w); w.setAttribute('aria-label', '始められないこと'); slip({ a: '始められないことを、', b: '1つ書いてください。', how: `例：皿を洗う、返事を書く、くつをはく。${keep}`, body: [f, row(go), links(back(top))] }); w.focus();
   }
   function started(t) { slip({ a: `「${cut(t)}」を、`, b: '始めてください。', how: '考えるのは、始めてからで大丈夫です。2分だけでも、始めたことになります。', body: [row(btn('2分はかる', async () => { await timer(2, sound, t); finish('ためらいを、5つ数えて越えた世界'); }), btn('始めました', () => finish('ためらいを、5つ数えて越えた世界'), 'btn red wide'))] }); }
   return { top, doubt, worry, stall };

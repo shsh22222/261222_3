@@ -1,5 +1,5 @@
 // 記録。写真は端末の中だけ。claude.ai で開いたときは、くり抜いた字の控えを本人だけの保管場所にも置く。
-export const fresh = () => ({ v: 1, at: 0, start: 0, stage: [], made: {}, heavens: [], done: [], log: {}, past: [], cur: '', roll: 0, last: '', step: '', goal: '天国', since: 0, mood: '', min: 0, where: '', home: '東京', maker: 'この世', sound: true, photo: '' });
+export const fresh = () => ({ v: 1, at: 0, start: 0, stage: [], made: {}, heavens: [], done: [], log: {}, past: [], cur: '', roll: 0, passed: [], sign: '', via: false, fail: false, last: '', step: '', goal: '天国', since: 0, mood: '', min: 0, where: '', home: '東京', maker: 'この世', sound: true, photo: '' });
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 export function clean(o) { if (!plain(o) || o.v !== 1) return null; const f = fresh(); for (const k in f) { const v = o[k]; if (Array.isArray(f[k]) ? Array.isArray(v) : plain(f[k]) ? plain(v) : typeof v === typeof f[k]) f[k] = v; } return f; }
 /** 2台の記録を合わせる。新しいほうを土台に、できた字と天国は両方残す */

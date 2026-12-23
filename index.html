@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>天国ひろい</title>
-<meta name="claude:search" content="現実でやる指示が1つずつ出てくるスマホ用アプリ。ふみだす、てばなす、うたがう、ひろげる、人とのつながり、くじ、休む、遊ぶなど18分野269個の指示が、気分や時間に合わせて出る。迷いはくじで決め、悩みはシュレッダーにかけ、ためらいは5つ数えて終わらせる。やった分だけ「いつもの世界」から離れていく地図も見られる。やったことを写真に撮り、写真の上に指で漢字を書いてくり抜き、字を重ねて「天国」をつくる。食品ラベルと段ボール箱のような見た目。">
+<meta name="claude:search" content="現実でやる指示が1つずつ出てくるスマホ用アプリ。ふみだす、てばなす、うたがう、ひろげる、人とのつながり、くじ、休む、遊ぶなど18分野321個の指示が、気分や時間に合わせて出る。迷いはくじで決め、悩みはシュレッダーにかけ、ためらいは5つ数えて終わらせる。やった分だけ「いつもの世界」から離れていく地図も見られる。やったことを写真に撮り、写真の上に指で漢字を書いてくり抜き、字を重ねて「天国」をつくる。食品ラベルと段ボール箱のような見た目。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="紙の指示を、現実でやる。写真から字をくり抜いて、天国をつくる。">
 <meta name="theme-color" content="#c39a68">
@@ -52,21 +52,13 @@
   <label class="field"><span>製造所（ラベルに入ります）</span><input id="lb-maker" type="text" maxlength="16" autocomplete="off"></label>
   <div class="row"><button type="button" id="lb-share" class="btn">人に送る</button><button type="button" id="lb-save" class="btn red">画像を保存</button></div><p id="lb-note" role="status"></p>
 </dialog>
-<dialog id="d-help" class="sheet" aria-labelledby="h-help"><header><h2 id="h-help">とてもつらいとき</h2><button type="button" class="x">閉じる</button></header>
-  <p>指示は、いったん止めます。写真も字も、なくて大丈夫です。</p>
-  <p>電話で話を聞く人が、24時間います。</p>
-  <a class="tel" href="tel:0120279338"><b>よりそいホットライン</b><strong>0120-279-338</strong><span>24時間・無料</span></a>
-  <a class="tel" href="tel:0120279226"><b>岩手・宮城・福島から</b><strong>0120-279-226</strong><span>24時間・無料</span></a>
-  <p><a href="https://www.mhlw.go.jp/mamorouyokokoro/" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」</a>に、ほかの電話と、文字で話せる窓口がのっています。</p>
-  <p>体や命が、いま危ないときは、<a href="tel:119">119</a>か<a href="tel:110">110</a>へ。</p>
-</dialog>
 <dialog id="d-set" class="sheet" aria-labelledby="h-set"><header><h2 id="h-set">設定</h2><button type="button" class="x">閉じる</button></header>
   <label class="field line"><span>音</span><input id="o-sound" type="checkbox" role="switch"></label>
   <label class="field"><span>住んでいる所（昼・夕方・夜を決めるため）</span><select id="o-home"></select></label>
   <h3>記録の置き場所</h3><p id="o-where"></p>
   <h3>安全のために</h3><p>運転中、歩いている最中、火を使っている最中は、画面を見ないでください。人の顔や、家の中の書類は、写さないようにしてください。</p>
   <h3>やり直し</h3><p id="o-ask" hidden>字も、写真の控えも、ラベルも、全部消えます。元には戻せません。</p><button type="button" id="o-reset" class="btn">最初からやり直す</button>
-  <p class="small">指示は、作り手のAIが、専門家の役を受け持ったAIの案をもとに作りました。一部は、心理学の研究も参考にしています。くじは、端末の乱数で引きます。好みや過去の記録は使いません。医療や治療のためのものではありません。</p>
+  <p class="small">指示は、作り手のAIが、専門家の役を受け持ったAIの案と、互いの投票をもとに作りました。一部は、心理学の研究も参考にしています。くじは、端末の乱数で引きます。好みや過去の記録は使いません。医療や治療のためのものではありません。</p>
 </dialog>
 <script src="vendor/matter.min.js"></script>
 <script type="module" src="js/app.js"></script>
